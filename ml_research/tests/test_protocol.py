@@ -77,9 +77,9 @@ def test_protocol_matches_sds_appendix_a() -> None:
     assert min(p.optimizer.lr_grid) >= 1e-5
     assert max(p.optimizer.lr_grid) <= 1e-3
     assert p.training.batch_size == 32
-    assert p.training.max_epochs == 50
+    assert p.training.max_epochs == 20  # FYP-I budget, ADR-0007 / E19 (SDS: 50)
     assert p.training.early_stopping.monitor == "val_auc"
-    assert p.training.early_stopping.patience == 7
+    assert p.training.early_stopping.patience == 3  # ADR-0007 / E19 (SDS: 7)
     assert p.training.amp is True
     assert p.training.loss == "bce_with_logits_pos_weight"
     assert p.evaluation.aggregation == "mean_patch_probability"
