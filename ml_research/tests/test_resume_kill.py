@@ -120,6 +120,15 @@ def reference(setup: dict[str, Path]) -> Path:
 
 
 @pytest.fixture(scope="module")
+def reference_again(setup: dict[str, Path]) -> Path:
+    """A second uninterrupted run in its own process: the control for the comparison below."""
+    runs = setup["root"] / "reference_again" / "runs"
+    runs.mkdir(parents=True)
+    assert _drive(setup, runs) == 0
+    return runs
+
+
+@pytest.fixture(scope="module")
 def interrupted(setup: dict[str, Path]) -> Path:
     runs = setup["root"] / "interrupted" / "runs"
     runs.mkdir(parents=True)
@@ -151,6 +160,15 @@ def _training_states(runs: Path) -> dict[str, Any]:
 def test_every_planned_interruption_happened(interrupted: Path) -> None:
     fired = (interrupted.parent / "kills.log").read_text("utf-8").splitlines()
     assert fired == KILLS
+
+
+def test_control_two_uninterrupted_runs_are_byte_identical(
+    reference: Path, reference_again: Path
+) -> None:
+    """If this fails, the platform itself is not reproducible across processes (not resume)."""
+    fp = _load_fingerprint_module()
+    assert fp.fingerprint(reference) == fp.fingerprint(reference_again)
+    assert _training_states(reference) == _training_states(reference_again)
 
 
 def test_results_are_byte_identical_to_an_uninterrupted_run(
