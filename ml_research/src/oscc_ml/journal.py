@@ -110,6 +110,48 @@ def _write(path: Path, lines: list[str]) -> Path:
 # --------------------------------------------------------------------------------------------------
 
 
+def _interruption_lines(run_dir: Path, info: dict[str, Any]) -> list[str]:
+    """Every start, stop, resume and checkpoint fallback, in order (checkpoint format 2)."""
+    events = _read_jsonl(run_dir / "events.jsonl")
+    discarded = _read_jsonl(run_dir / "observations" / "discarded_epochs.jsonl")
+    removed = info.get("removed_checkpoints")
+    if not events and not discarded and not removed:
+        return []
+    lines = [
+        "## Interruptions and resumes",
+        "",
+        "_Sources: `events.jsonl`, `observations/discarded_epochs.jsonl`, `run_info.json`._",
+        "",
+    ]
+    for event in events:
+        kind = event.get("event", "event")
+        if kind == "interrupted":
+            text = event.get("detail") or f"interrupted during epoch {event.get('during_epoch')}"
+        elif kind == "resumed":
+            text = (
+                f"resumed after epoch {event.get('after_epoch')} "
+                f"(optimizer step {event.get('global_step')})"
+            )
+        elif kind == "started":
+            text = f"started (git commit `{str(event.get('git_commit'))[:12]}`)"
+        else:
+            text = str(event.get("detail") or event.get("reason") or "")
+        lines.append(f"- {event.get('time', 'n/a')}: **{kind}** {text}".rstrip())
+    if discarded:
+        lines.append(
+            f"- {len(discarded)} epoch record(s) from work that was never saved were moved to "
+            "`observations/discarded_epochs.jsonl` (that epoch was trained again)."
+        )
+    if removed:
+        lines.append(
+            f"- Checkpoints removed at {removed.get('removed_at', 'n/a')} "
+            f"({removed.get('reason')}); "
+            "their SHA-256 digests are kept in `run_info.json`."
+        )
+    lines.append("")
+    return lines
+
+
 def run_journal_lines(run_dir: Path) -> list[str]:
     info = _read_json(run_dir / "run_info.json") or {}
     metrics = _read_json(run_dir / "metrics.json")
@@ -205,6 +247,8 @@ def run_journal_lines(run_dir: Path) -> list[str]:
         lines.append("")
     else:
         lines += ["`observations/training_summary.json` is not present.", ""]
+
+    lines += _interruption_lines(run_dir, info)
 
     if metrics:
         val = (metrics.get("val") or {}).get("image") or {}
