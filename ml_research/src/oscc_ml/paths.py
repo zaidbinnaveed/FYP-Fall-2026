@@ -21,6 +21,7 @@ DEFAULT_DATASET_VERSION = "oscc-unified-v1"
 DEFAULT_DATA_ROOT = PROCESSED_DIR / DEFAULT_DATASET_VERSION
 RUNS_DIR = ML_ROOT / "runs"
 SWEEP_DIR_NAME = "sweep"
+SUPERSEDED_DIR_NAME = "superseded"  # unfinished pre-format-2 runs set aside on resume
 REPORT_DIR_NAME = "report"
 EXPORT_DIR_NAME = "export"
 CACHE_DIR = ML_ROOT / ".cache"

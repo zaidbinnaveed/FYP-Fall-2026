@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import sys
 import tempfile
 import traceback
@@ -34,6 +35,7 @@ import yaml
 from oscc_ml import __version__, journal
 from oscc_ml.config import ResolvedConfig, resolve
 from oscc_ml.data.datasets import EvalTransform, TrainTransform
+from oscc_ml.data.identity import dataset_identity
 from oscc_ml.data.processed import MemmapPatchDataset, read_dataset_info
 from oscc_ml.data.synthetic import SYNTHETIC_DATASET_VERSION, write_synthetic_dataset
 from oscc_ml.eval.metrics import aggregate_to_images, binary_metrics
@@ -45,9 +47,10 @@ from oscc_ml.models.factory import (
     build_model,
     parameter_count,
 )
-from oscc_ml.paths import ML_ROOT
+from oscc_ml.paths import ML_ROOT, SUPERSEDED_DIR_NAME
 from oscc_ml.preprocess import PREPROCESS_VERSION
 from oscc_ml.runinfo import environment_info, git_state
+from oscc_ml.train import checkpoint, stop, trainer
 from oscc_ml.train.trainer import epoch_generator, make_loader, predict, train
 from oscc_ml.utils.io import iso, read_json, utc_now, write_json
 from oscc_ml.utils.seeding import seed_everything
@@ -189,13 +192,111 @@ def run_training(
             batch_size=batch_size,
             pretrained=pretrained,
         )
-        return _execute(cfg, data_root, runs_dir, torch_device, resume)
+        return _execute(cfg, data_root, runs_dir, torch_device, resume, dataset_info)
+
+
+def _checkpoint_present(run_dir: Path) -> bool:
+    ckpt = run_dir / "checkpoints"
+    return (ckpt / checkpoint.LAST).is_file() or (ckpt / checkpoint.LAST_PREV).is_file()
+
+
+def supersede(run_dir: Path, reason: str) -> Path:
+    """Move a run folder that will not be continued to ``<runs>/superseded/`` with the reason.
+
+    Its logs stay available (they are packed with the results); training starts again in a new
+    folder. Used for unfinished runs written before checkpoint format 2, which carry no
+    provenance (config hash, commit, dataset) to check.
+    """
+    target_root = run_dir.parent / SUPERSEDED_DIR_NAME
+    target_root.mkdir(exist_ok=True)
+    target, n = target_root / run_dir.name, 1
+    while target.exists():
+        target = target_root / f"{run_dir.name}-{n}"
+        n += 1
+    (run_dir / "SUPERSEDED.md").write_text(
+        f"# Superseded run\n\nMoved here on {iso(utc_now())}: {reason}.\n", "utf-8"
+    )
+    os.replace(run_dir, target)
+    logger.warning("%s: %s; moved to %s and starting it again", run_dir.name, reason, target)
+    return target
+
+
+def cleanup_sweep_checkpoints(run_dir: Path) -> None:
+    """A finished sweep trial keeps its metrics and logs; its checkpoints are deleted after their
+    digests are recorded in run_info.json (``removed_checkpoints``)."""
+    ckpt = run_dir / "checkpoints"
+    if not ckpt.is_dir():
+        return
+    info = read_json(run_dir / "run_info.json")
+    digests = checkpoint.remove_checkpoints(ckpt)
+    if digests:
+        info["removed_checkpoints"] = {
+            **digests,
+            "removed_at": iso(utc_now()),
+            "reason": "sweep trial finished; only its metrics and logs are kept",
+        }
+        write_json(run_dir / "run_info.json", info)
+    checkpoint.delete_folder(ckpt)
+
+
+PLATFORM_KEYS = (
+    "platform",
+    "machine",
+    "gpu_names",
+    "python",
+    "torch",
+    "torchvision",
+    "transformers",
+    "cuda_version",
+    "cudnn_version",
+)
+
+
+def _record_platform_change(run_dir: Path, info: dict[str, Any], device: torch.device) -> None:
+    """A run continued on another machine (e.g. Kaggle T4 -> lab GPU) is valid but not bit-identical
+    to a run on one GPU type: record it, never refuse for that reason."""
+    now = {k: environment_info(device).get(k) for k in PLATFORM_KEYS}
+    history = info.get("environments")
+    if not history:
+        first = (
+            read_json(run_dir / "environment.json")
+            if (run_dir / "environment.json").is_file()
+            else {}
+        )
+        history = [{k: first.get(k) for k in PLATFORM_KEYS}]
+    before = history[-1]
+    if before != now:
+        changed = {k: [before.get(k), now[k]] for k in PLATFORM_KEYS if before.get(k) != now[k]}
+        trainer.record_event(
+            run_dir,
+            "platform_changed",
+            changed=changed,
+            detail="continued on a different machine/GPU/library build ("
+            + "; ".join(f"{k}: {a} -> {b}" for k, (a, b) in changed.items())
+            + "). Results stay valid under the same protocol but are not bit-identical to a run "
+            "on a single GPU type",
+        )
+        logger.warning("%s: continuing on a different platform: %s", run_dir.name, changed)
+        history = [*history, now]
+    info["environments"] = history
 
 
 def _execute(
-    cfg: ResolvedConfig, data_root: Path, runs_dir: Path, device: torch.device, resume: bool
+    cfg: ResolvedConfig,
+    data_root: Path,
+    runs_dir: Path,
+    device: torch.device,
+    resume: bool,
+    dataset_info: dict[str, Any],
 ) -> Path:
     protocol, run = cfg.protocol, cfg.run
+    git = git_state(ML_ROOT)
+    prov = checkpoint.provenance(
+        cfg.model_dump(mode="json"),
+        dataset_identity(data_root, dataset_info),
+        str(git["git_commit"]),
+        PREPROCESS_VERSION,
+    )
     existing, status = (None, None)
     if resume:
         existing, status = find_run(
@@ -209,15 +310,42 @@ def _execute(
         )
         if existing is not None and status == "completed":
             logger.info("%s: already completed in %s, skipping", cfg.architecture, existing.name)
+            if run.purpose == "sweep":
+                cleanup_sweep_checkpoints(existing)
+            # a stop between "completed" and the journal leaves it missing or stale: rebuild it
+            journal.safely(journal.write_run_journal, existing)
             return existing
-        if existing is not None and not (existing / "checkpoints" / "last.pt").is_file():
-            existing = None  # nothing to resume from; start a fresh run
+        stop.check_deadline()  # past the time limit: do not start or continue another run
+        if existing is not None:
+            saved_info = read_json(existing / "run_info.json")
+            if saved_info.get("checkpoint_format") != checkpoint.FORMAT_VERSION:
+                supersede(
+                    existing,
+                    f"unfinished (status {status!r}) and written before checkpoint format "
+                    f"{checkpoint.FORMAT_VERSION}, with no config/commit/dataset record to check, "
+                    "so it is not resumed",
+                )
+                existing = None
+            else:
+                saved = dict(saved_info.get("provenance") or {})
+                resolved = existing / "config.resolved.yaml"
+                if resolved.is_file():  # the full config, so a refusal names each changed value
+                    saved["config"] = yaml.safe_load(resolved.read_text("utf-8"))
+                problems = checkpoint.provenance_differences(saved, prov)
+                if problems:
+                    raise checkpoint.ResumeRefusedError(
+                        checkpoint.refusal_message(existing, problems)
+                    )
 
     started = utc_now()
     if existing is not None:
         run_dir = existing
         info = read_json(run_dir / "run_info.json")
         info["resumed_at"] = [*info.get("resumed_at", []), iso(started)]
+        info.pop("error", None)
+        info.pop("traceback", None)
+        if not _checkpoint_present(run_dir):
+            logger.info("%s: no checkpoint was saved yet; starting at epoch 1", run_dir.name)
     else:
         name = f"{cfg.architecture}_{run.seed}"
         if run.purpose == "sweep":
@@ -246,7 +374,9 @@ def _execute(
             "amp_active": protocol.training.amp and device.type == "cuda",
             "started_at": iso(started),
             "command": sys.argv,
-            **git_state(ML_ROOT),
+            "checkpoint_format": checkpoint.FORMAT_VERSION,
+            "provenance": {k: v for k, v in prov.items() if k != "config"},
+            **git,
         }
         (run_dir / "config.resolved.yaml").write_text(
             yaml.safe_dump(cfg.model_dump(mode="json"), sort_keys=False), "utf-8"
@@ -254,13 +384,35 @@ def _execute(
         write_json(run_dir / "environment.json", environment_info(device))
     info["status"] = "running"
     write_json(run_dir / "run_info.json", info)
+    if existing is None:
+        trainer.record_event(run_dir, "started", git_commit=git["git_commit"])
+    else:
+        _record_platform_change(run_dir, info, device)
+        if not _checkpoint_present(run_dir):
+            trainer.record_event(
+                run_dir, "restarted_from_epoch_1", reason="stopped before the first epoch was saved"
+            )
 
-    with _RunLog(run_dir):
+    progress: dict[str, Any] = {}
+    with _RunLog(run_dir), stop.handlers():
         try:
-            _train_and_predict(cfg, data_root, run_dir, device, info, resume=existing is not None)
+            _train_and_predict(
+                cfg, data_root, run_dir, device, info, existing is not None, prov, progress
+            )
         except KeyboardInterrupt:
-            info.update(status="interrupted", stopped_at=iso(utc_now()))
+            interruption = {
+                "at": iso(utc_now()),
+                "during_epoch": progress.get("interrupted_epoch", progress.get("epoch")),
+                "last_saved_epoch": progress.get("last_saved_epoch"),
+                "reason": progress.get("reason") or stop.reason() or "Ctrl+C",
+            }
+            info.update(
+                status="interrupted",
+                stopped_at=interruption["at"],
+                interruptions=[*info.get("interruptions", []), interruption],
+            )
             write_json(run_dir / "run_info.json", info)
+            stop.acknowledge()
             raise
         except BaseException as exc:
             info.update(
@@ -272,6 +424,10 @@ def _execute(
             write_json(run_dir / "run_info.json", info)
             logger.exception("%s failed", cfg.architecture)
             raise
+    trainer.record_event(run_dir, "completed")
+    checkpoint.fault_point("run:completed")
+    if run.purpose == "sweep":
+        cleanup_sweep_checkpoints(run_dir)
     journal.safely(journal.write_run_journal, run_dir)
     return run_dir
 
@@ -283,6 +439,8 @@ def _train_and_predict(
     device: torch.device,
     info: dict[str, Any],
     resume: bool,
+    prov: dict[str, Any] | None = None,
+    progress: dict[str, Any] | None = None,
 ) -> None:
     protocol, run = cfg.protocol, cfg.run
     seed_everything(run.seed, run.deterministic)
@@ -306,6 +464,8 @@ def _train_and_predict(
             "dataset_version": run.dataset_version,
         },
         resume=resume,
+        prov=prov,
+        progress=progress,
     )
 
     state = torch.load(run_dir / "checkpoints" / "best.pt", map_location=device, weights_only=True)
