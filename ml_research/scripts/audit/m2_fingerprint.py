@@ -11,6 +11,12 @@ byte-identical:
   outcome counts.
 Timing, latency and timestamps are excluded (never reproducible).
 
+Since checkpoint format 2 a finished sweep trial deletes its checkpoints after recording their
+digests in run_info.json (``removed_checkpoints``); the fingerprint then uses those recorded
+digests, computed with the same rule as ``_state_sha`` below.
+``--from-runs <runs folder>`` fingerprints an existing runs folder (e.g. one written by
+uni-run) instead of building one.
+
 Run it once on the old code and once on the new code, then compare the two JSON files:
 
     python scripts/audit/m2_fingerprint.py --out <folder>/before
@@ -97,10 +103,18 @@ def fingerprint(runs: Path) -> dict[str, Any]:
         "sweep_best_pt": {},
         "runs": {},
     }
-    for best in sorted((runs / "sweep").glob("*/checkpoints/best.pt")):
-        info = json.loads((best.parents[1] / "run_info.json").read_text("utf-8"))
+    for info_path in sorted((runs / "sweep").glob("*/run_info.json")):
+        info = json.loads(info_path.read_text("utf-8"))
+        best = info_path.parent / "checkpoints" / "best.pt"
         key = f"{info['architecture']} lr={info['lr']:g}"
-        out["sweep_best_pt"][key] = {"file": _sha(best.read_bytes()), "state": _state_sha(best)}
+        if best.is_file():
+            out["sweep_best_pt"][key] = {"file": _sha(best.read_bytes()), "state": _state_sha(best)}
+        elif "best.pt" in info.get("removed_checkpoints", {}):
+            recorded = info["removed_checkpoints"]["best.pt"]
+            out["sweep_best_pt"][key] = {
+                "file": recorded["file_sha256"],
+                "state": recorded["state_sha256"],
+            }
     for info_path in sorted(runs.glob("*/run_info.json")):
         run = info_path.parent
         info = json.loads(info_path.read_text("utf-8"))
@@ -154,9 +168,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", type=Path)
     p.add_argument("--compare", nargs=2, type=Path)
     p.add_argument("--keep", action="store_true", help="keep the run folders (several GB)")
+    p.add_argument("--from-runs", type=Path, help="fingerprint this existing runs folder")
     args = p.parse_args(argv)
     if args.compare:
         return compare(*args.compare)
+    if args.from_runs is not None:
+        if args.out is None:
+            p.error("--from-runs needs --out <file.json>")
+        args.out.write_text(json.dumps(fingerprint(args.from_runs), indent=1, sort_keys=True))
+        print(f"fingerprint written: {args.out}")
+        return 0
     if args.out is None:
         p.error("--out or --compare is required")
     runs = build(args.out)
