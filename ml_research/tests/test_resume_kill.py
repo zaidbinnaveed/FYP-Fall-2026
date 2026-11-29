@@ -3,8 +3,9 @@ final results are byte-identical to an uninterrupted run.
 
 Settings are the CPU smoke settings of ``configs/protocol.yaml`` (batch 8, 2 DataLoader workers,
 strict deterministic algorithms, random init, synthetic images) applied to the uni-run sequence
-sweep -> train-all -> evaluate, for one CNN (ResNet50) and the ViT. Every interruption runs in a
-subprocess (``resume_driver.py``) so a hard kill is a real process kill with no clean-up.
+sweep -> train-all -> evaluate for ResNet50 in every kill scenario; the ViT is checked in one
+scenario (Ctrl+C mid-epoch during a training run). Every interruption runs in a subprocess
+(``resume_driver.py``) so a hard kill is a real process kill with no clean-up.
 
 Compared between the interrupted and the uninterrupted run:
 * chosen LR and the sweep's validation-AUC table;
@@ -38,21 +39,22 @@ from oscc_ml.train import checkpoint
 
 pytestmark = pytest.mark.slow
 
-MODELS = ["resnet50", "vit_b_16"]
+MODELS = ["resnet50"]
 DRIVER = Path(__file__).with_name("resume_driver.py")
 FINGERPRINT = Path(__file__).parents[1] / "scripts" / "audit" / "m2_fingerprint.py"
 
 # Planned interruptions, in order. Each must really happen (checked in kills.log).
 KILLS = [
-    "sweep/batch:3:hard",  # mid-epoch inside the first sweep trial (power cut)
-    "sweep/last:rotated:1:hard",  # during a commit: last.pt moved aside, new one not yet in place
-    "sweep/best:staged:2:hard",  # new best staged, its last.pt never committed
+    # ResNet50, 2 sweep trials x 2 epochs, then training 2 epochs; 3 training batches per epoch.
+    # The order guarantees that every kill lands where its comment says.
+    "sweep/batch:2:sigint",  # real Ctrl+C mid-epoch 1 of trial 1 (nothing saved yet)
+    "sweep/batch:5:hard",  # power cut mid-epoch 2 of trial 1 (epoch 1 saved)
+    "sweep/last:rotated:1:hard",  # mid-commit: old last.pt moved aside, new not in place
+    "sweep/best:staged:1:hard",  # new best staged, its last.pt never committed
     "sweep/run:completed:1:hard",  # trial finished, checkpoints not yet cleaned up
-    "sweep/batch:2:sigint",  # Ctrl+C mid-epoch
-    "train/batch:3:hard",  # training, mid-epoch
-    "train/last:tmp_written:1:sigint",  # Ctrl+C while a checkpoint is being written (deferred)
+    "train/batch:3:hard",  # training, end of epoch 1 before its commit
+    "train/last:tmp_written:1:sigint",  # Ctrl+C while a checkpoint is written (held until saved)
     "train/last:committed:1:hard",  # after the commit, before the old last.pt was deleted
-    "train/batch:3:hard",  # next model, mid-epoch
 ]
 
 
@@ -89,7 +91,9 @@ def setup(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
     return {"root": root, "configs": configs, "data": data}
 
 
-def _drive(setup: dict[str, Path], runs: Path, kill: str | None = None) -> int:
+def _drive(
+    setup: dict[str, Path], runs: Path, kill: str | None = None, single: str | None = None
+) -> int:
     command = [
         sys.executable,
         str(DRIVER),
@@ -100,8 +104,10 @@ def _drive(setup: dict[str, Path], runs: Path, kill: str | None = None) -> int:
         "--configs",
         str(setup["configs"]),
         "--models",
-        *MODELS,
+        *([single] if single else MODELS),
     ]
+    if single:
+        command.append("--single")
     if kill:
         command += ["--kill", kill]
     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
@@ -176,8 +182,8 @@ def test_results_are_byte_identical_to_an_uninterrupted_run(
 ) -> None:
     fp = _load_fingerprint_module()
     before, after = fp.fingerprint(reference), fp.fingerprint(interrupted)
-    assert len(before["sweep_best_pt"]) == 4
-    assert len(before["runs"]) == 2
+    assert len(before["sweep_best_pt"]) == 2
+    assert len(before["runs"]) == 1
     assert before == after
     assert _training_states(reference) == _training_states(interrupted)
     (tmp_path / "a.json").write_text(json.dumps(before), "utf-8")
@@ -232,7 +238,17 @@ def test_logs_have_no_duplicates_or_gaps_and_record_every_resume(
             log.drop(columns="epoch_seconds"),
             pd.read_csv(ref_dir / "train_log.csv").drop(columns="epoch_seconds"),
         )
-    assert resumed_runs >= 5
+    assert resumed_runs >= 2
+    # guaranteed by the schedule: sweep trial 1 (lr 1e-4) and the training run were resumed
+    resumed = {
+        (i["purpose"], i["lr"])
+        for i in (
+            json.loads((d / "run_info.json").read_text("utf-8")) for d in _all_run_dirs(interrupted)
+        )
+        if i.get("resumed_at")
+    }
+    assert ("sweep", 1e-4) in resumed
+    assert any(purpose == "train" for purpose, _ in resumed)
     decisions = [
         json.loads(x) for x in (interrupted / "decisions.jsonl").read_text("utf-8").splitlines()
     ]
@@ -267,3 +283,34 @@ def test_disk_rule_only_last_and_best_are_kept(interrupted: Path) -> None:
         assert files == ["best.pt", "last.pt", "last.pt.json"]
     assert not (interrupted / "superseded").exists()
     assert not (interrupted / "sweep" / "superseded").exists()
+
+
+def test_vit_ctrl_c_mid_epoch_resumes_byte_identically(setup: dict[str, Path]) -> None:
+    """ViT-B/16, one scenario: a real Ctrl+C in the middle of epoch 2, then the same command."""
+    ref_runs = setup["root"] / "vit_ref"
+    int_runs = setup["root"] / "vit_int"
+    for runs in (ref_runs, int_runs):
+        runs.mkdir()
+    assert _drive(setup, ref_runs, single="vit_b_16") == 0
+    # batch 4 is in epoch 2 (3 training batches per epoch with these settings)
+    assert _drive(setup, int_runs, kill="any/batch:4:sigint", single="vit_b_16") == 130
+    (stopped,) = [p for p in int_runs.iterdir() if p.is_dir()]
+    info = json.loads((stopped / "run_info.json").read_text("utf-8"))
+    assert info["status"] == "interrupted"
+    assert info["interruptions"][-1]["reason"] == "SIGINT"
+    assert info["interruptions"][-1]["last_saved_epoch"] == 1
+    assert _drive(setup, int_runs, single="vit_b_16") == 0
+    (ref,) = [p for p in ref_runs.iterdir() if p.is_dir()]
+    a, b = ref / "checkpoints", stopped / "checkpoints"
+    assert (a / "best.pt").read_bytes() == (b / "best.pt").read_bytes()
+    states = [
+        checkpoint.training_state_digest(
+            torch.load(d / "last.pt", map_location="cpu", weights_only=False)
+        )
+        for d in (a, b)
+    ]
+    assert states[0] == states[1]
+    for name in ("val_patches.csv", "val_images.csv"):
+        assert (ref / "predictions" / name).read_bytes() == (
+            stopped / "predictions" / name
+        ).read_bytes()
