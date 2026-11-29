@@ -82,6 +82,9 @@ def capture_warnings(enabled: bool = True) -> Iterator[list[str]]:
                     logger.warning("warning before the failure: %s", message)
 
 
+clean = _clean  # public name (trainer stores cleaned epoch records in last.pt)
+
+
 def append_jsonl(path: Path, record: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as handle:
@@ -103,17 +106,29 @@ def record_decision(runs_dir: Path, step: str, decision: str, **details: Any) ->
     )
 
 
-def already_recorded(runs_dir: Path, step: str, run: str) -> bool:
-    """True if ``decisions.jsonl`` already has an entry for this step and run (resumes)."""
+def already_recorded(runs_dir: Path, step: str, run: str, field: str = "run") -> bool:
+    """True if ``decisions.jsonl`` already has an entry for this step whose ``field`` (``run`` or
+    ``key``) equals ``run`` (resumes never record a decision twice)."""
     path = runs_dir / DECISIONS_FILE
     if not path.is_file():
         return False
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.strip():
-            entry = json.loads(line)
-            if entry.get("step") == step and entry.get("run") == run:
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:
+                continue  # a line cut short by a hard power-off
+            if entry.get("step") == step and entry.get(field) == run:
                 return True
     return False
+
+
+def record_decision_once(
+    runs_dir: Path, step: str, key: str, decision: str, **details: Any
+) -> None:
+    """``record_decision`` unless a decision with this step and key is already recorded."""
+    if ENABLED and not already_recorded(runs_dir, step, key, field="key"):
+        record_decision(runs_dir, step, decision, key=key, **details)
 
 
 def record_training_decision(runs_dir: Path, run_dir: Path) -> None:

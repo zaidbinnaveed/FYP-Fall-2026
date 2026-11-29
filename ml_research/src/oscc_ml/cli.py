@@ -94,6 +94,7 @@ def train_command(
     config_dir: ConfigDir = None,
 ) -> None:
     """Train one model under the shared protocol and write a run folder."""
+    from oscc_ml.train.checkpoint import ResumeRefusedError
     from oscc_ml.train.runner import DatasetUnavailableError, run_training
     from oscc_ml.utils.io import read_json
 
@@ -118,7 +119,7 @@ def train_command(
             pretrained=False if random_init else None,
             resume=resume,
         )
-    except (DatasetUnavailableError, ValueError) as exc:
+    except (DatasetUnavailableError, ValueError, ResumeRefusedError) as exc:
         raise _fail(str(exc)) from exc
     elapsed = time.perf_counter() - started
     info = read_json(run_dir / "run_info.json")
@@ -557,11 +558,31 @@ def uni_run_command(
     latency_warmup: Annotated[int, typer.Option()] = 50,
     latency_runs: Annotated[int, typer.Option()] = 200,
     config_dir: ConfigDir = None,
+    stop_at: Annotated[
+        str | None,
+        typer.Option(help="Stop at a safe point before this local time: HH:MM (today) or ISO"),
+    ] = None,
+    time_limit: Annotated[
+        str | None, typer.Option(help="Stop at a safe point after this long, e.g. 11h15m or 90m")
+    ] = None,
+    progress_out: Annotated[
+        Path | None, typer.Option(help="Save progress to this zip periodically and at the end")
+    ] = None,
+    save_progress_every: Annotated[
+        float, typer.Option(help="Minutes between progress saves (at committed epochs)")
+    ] = 20.0,
 ) -> None:
-    """prepare -> sweep -> train-all -> evaluate -> report -> pack-results, resumable."""
+    """prepare -> sweep -> train-all -> evaluate -> report -> pack-results, resumable.
+
+    Exit codes: 0 all done, 1 a step failed, 2 refused, 3 stopped at the time limit."""
     from oscc_ml.pipeline import AlreadyRunningError, PipelineOptions, run_pipeline
+    from oscc_ml.timeparse import TimeSpecError, deadline_from
 
     _setup_logging()
+    try:
+        deadline = deadline_from(stop_at, time_limit)
+    except TimeSpecError as exc:
+        raise _fail(str(exc)) from exc
     options = PipelineOptions(
         raw=raw,
         data_root=data_root,
@@ -576,13 +597,107 @@ def uni_run_command(
         latency_warmup=latency_warmup,
         latency_runs=latency_runs,
         config_dir=config_dir,
+        stop_at=deadline,
+        progress_out=progress_out,
+        save_progress_every_minutes=save_progress_every,
     )
     try:
         results = run_pipeline(options)
     except AlreadyRunningError as exc:
         raise _fail(str(exc)) from exc
+    if any(r.status == "stopped" for r in results):
+        raise typer.Exit(code=3)
     if any(r.status in {"failed", "not run"} for r in results):
         raise typer.Exit(code=1)
+
+
+@app.command("save-progress")
+def save_progress_command(
+    out: Annotated[Path, typer.Option(help="Progress zip to write")],
+    runs_dir: RunsDir = RUNS_DIR,
+    data_root: DataRoot = DEFAULT_DATA_ROOT,
+    config_dir: ConfigDir = None,
+) -> None:
+    """Pack an unfinished run (committed checkpoints + logs) to continue on another machine."""
+    from oscc_ml.progress import save_progress
+
+    _setup_logging()
+    path, digest = save_progress(runs_dir, out, data_root=data_root, directory=config_dir)
+    typer.echo(f"progress zip: {path}\nSHA-256: {digest}")
+
+
+@app.command("restore-progress")
+def restore_progress_command(
+    archive: Annotated[Path, typer.Argument(help="Progress zip from save-progress")],
+    sha256: Annotated[
+        str | None, typer.Option(help="Expected SHA-256 of the zip (printed when it was saved)")
+    ] = None,
+    runs_dir: RunsDir = RUNS_DIR,
+    data_root: DataRoot = DEFAULT_DATA_ROOT,
+    config_dir: ConfigDir = None,
+) -> None:
+    """Verify a progress zip (SHA-256, commit, configs, dataset) and unpack it into runs/."""
+    from oscc_ml.progress import ProgressRefusedError, restore_progress
+
+    _setup_logging()
+    try:
+        result = restore_progress(
+            archive, runs_dir, expected_sha256=sha256, data_root=data_root, directory=config_dir
+        )
+    except ProgressRefusedError as exc:
+        raise _fail(str(exc)) from exc
+    made = (result.record.get("machine") or {}).get("gpu_names") or ["cpu"]
+    typer.echo(
+        f"restored {len(result.written)} files into {runs_dir} "
+        f"(saved {result.record.get('created_at')} on {', '.join(made)}; "
+        f"commit {str(result.record.get('git_commit'))[:12]})"
+    )
+    if result.moved_aside is not None:
+        typer.echo(f"the previous runs folder was moved aside to {result.moved_aside}")
+    typer.echo("Now run the same uni_run command; it prints where each part continues.")
+
+
+@app.command("check-manifest")
+def check_manifest_command(
+    data_root: DataRoot = DEFAULT_DATA_ROOT, config_dir: ConfigDir = None
+) -> None:
+    """Assert the prepared manifest equals configs/data/expected_manifest.json (exit 1 if not)."""
+    from oscc_ml.data.identity import ManifestMismatchError, check_expected, manifest_identity
+    from oscc_ml.data.processed import read_dataset_info
+
+    version = str(read_dataset_info(data_root)["dataset_version"])
+    try:
+        message = check_expected(data_root, version, config_dir)
+    except ManifestMismatchError as exc:
+        typer.echo(f"MANIFEST MISMATCH: {exc}", err=True)
+        raise typer.Exit(code=1) from exc
+    if message is None:
+        identity = manifest_identity(data_root / "manifest.csv")
+        typer.echo(f"no recorded manifest for {version}; identity {identity}")
+        raise typer.Exit(code=1)
+    typer.echo(f"MANIFEST OK: {message}")
+
+
+@app.command("status")
+def status_command(
+    raw: Annotated[Path, typer.Option(help="Same --raw as uni-run (not read)")] = Path("."),
+    data_root: DataRoot = DEFAULT_DATA_ROOT,
+    runs_dir: RunsDir = RUNS_DIR,
+    sweep_epochs: Annotated[int, typer.Option(help="Same --sweep-epochs as uni-run")] = 5,
+    config_dir: ConfigDir = None,
+) -> None:
+    """What is done, where each part continues, and an estimate of the time left."""
+    from oscc_ml.pipeline import PipelineOptions, progress_lines
+
+    options = PipelineOptions(
+        raw=raw,
+        data_root=data_root,
+        runs_dir=runs_dir,
+        sweep_epochs=sweep_epochs,
+        config_dir=config_dir,
+    )
+    lines = progress_lines(options)
+    typer.echo("\n".join(lines) if lines else "Nothing done yet.")
 
 
 @app.command("env")

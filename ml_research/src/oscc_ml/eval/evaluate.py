@@ -32,6 +32,7 @@ from oscc_ml.eval.calibration import reliability
 from oscc_ml.eval.compare import compare_runs
 from oscc_ml.eval.threshold import calibrate_threshold, outcome_counts, threshold_curve
 from oscc_ml.models.factory import build_model, parameter_count
+from oscc_ml.train import stop
 from oscc_ml.utils.io import iso, read_json, utc_now, write_json
 
 logger = logging.getLogger("oscc_ml.eval")
@@ -207,6 +208,24 @@ def evaluate_run(
     return evaluation
 
 
+def _record_tau(
+    runs_dir: Path, run_dir: Path, info: dict[str, Any], evaluation: dict[str, Any]
+) -> None:
+    tau = evaluation["threshold"]
+    observe.record_decision(
+        runs_dir,
+        "evaluate",
+        f"tau for {info['architecture']} seed {info['seed']}: {tau['threshold']:.6f}",
+        run=run_dir.name,
+        architecture=info["architecture"],
+        rule=tau["rule"],
+        target_recall=tau["target_recall"],
+        validation_recall=tau["validation_recall"],
+        validation_f1=tau["validation_f1"],
+        evidence=f"{run_dir.name}/{CURVE_FILE}",
+    )
+
+
 def evaluate_all(
     runs_dir: Path,
     *,
@@ -229,24 +248,16 @@ def evaluate_all(
             continue  # evaluated by `oscc-ml tabular-train` itself (no checkpoint)
         if (run_dir / EVALUATION_FILE).is_file() and not force:
             logger.info("%s: already evaluated, skipping", run_dir.name)
+            if not observe.already_recorded(runs_dir, "evaluate", run_dir.name):
+                # evaluation.json was written but the process stopped before the decision line
+                _record_tau(runs_dir, run_dir, info, read_json(run_dir / EVALUATION_FILE))
             done.append(run_dir)
             continue
+        stop.check_deadline()  # uni-run time limit: stop before the next evaluation
         try:
             logger.info("evaluating %s", run_dir.name)
             evaluation = evaluate_run(run_dir, data_root=data_root, device=device, **kwargs)
-            tau = evaluation["threshold"]
-            observe.record_decision(
-                runs_dir,
-                "evaluate",
-                f"tau for {info['architecture']} seed {info['seed']}: {tau['threshold']:.6f}",
-                run=run_dir.name,
-                architecture=info["architecture"],
-                rule=tau["rule"],
-                target_recall=tau["target_recall"],
-                validation_recall=tau["validation_recall"],
-                validation_f1=tau["validation_f1"],
-                evidence=f"{run_dir.name}/{CURVE_FILE}",
-            )
+            _record_tau(runs_dir, run_dir, info, evaluation)
             journal.safely(journal.write_run_journal, run_dir)
             done.append(run_dir)
             newly_evaluated += 1
@@ -259,12 +270,15 @@ def evaluate_all(
             n_resamples=int(kwargs.get("n_bootstrap", 2000)),
             seed=load_protocol(kwargs.get("config_dir")).seed,
         )
-        if comparisons is not None and newly_evaluated:
+        if comparisons is not None:
+            runs_key = ",".join(sorted(p.name for p in done))
             for run_seed, pairs in comparisons["seeds"].items():
                 for pair in pairs:
-                    observe.record_decision(
+                    # once per pair and set of runs: a re-run after a crash never duplicates it
+                    observe.record_decision_once(
                         runs_dir,
                         "compare",
+                        f"seed {run_seed}: {pair['a']} vs {pair['b']} [{runs_key}]",
                         f"{pair['a']} vs {pair['b']} (seed {run_seed}): "
                         f"dAUC {pair['delta_auc']['estimate']:+.4f}, "
                         f"Holm p {pair['delta_auc']['p_holm']:.4g}; McNemar Holm p "

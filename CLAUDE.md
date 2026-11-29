@@ -158,6 +158,10 @@ oscc-ml check / oscc-ml env / oscc-ml make-synthetic-data --out <dir>      # rea
 oscc-ml tabular-extract --manifest <prepare manifest.csv> --raw <raw folder>   # tabular dataset (Phase T): data/processed/tabular/oscc_features_v1.csv (+ cues, extraction.json)
 oscc-ml tabular-check --manifest <manifest.csv>                            # rows = kept images, no NaNs, split/label/magnification/group = manifest
 oscc-ml tabular-train / tabular-shortcut / tabular-report                  # LR, RF, GB runs (image-run format) / shortcut check / TABULAR_RESULTS.md
+oscc-ml status --sweep-epochs <n>                                          # what is done, where each part continues, time-left estimate
+oscc-ml save-progress --out <zip> / oscc-ml restore-progress <zip> --sha256 <hex>   # move an unfinished run (Kaggle -> lab), verified
+oscc-ml check-manifest --data-root <dir>                                   # prepared manifest == configs/data/expected_manifest.json
+#   uni-run --stop-at 15:40 | --time-limit 11h15m  [--progress-out <zip> --save-progress-every 20]; Kaggle: notebooks/kaggle_runner.ipynb
 cd frontend && npm ci && npm run dev                                       # SPA dev server
 cd frontend && npm test && npx playwright test                             # unit + e2e (Playwright from D6)
 ```
