@@ -4,7 +4,7 @@ Full pipeline on the university GPU machine (Windows):
 Every step is skipped when already complete, so running this again after a crash or reboot
 continues where it stopped. Full log with tracebacks: ml_research\runs\uni_run.log
 
-  powershell -ExecutionPolicy Bypass -File ml_research\scripts\uni_run.ps1 -Raw ml_research\data\raw\kaggle_kebede\archive.zip
+  powershell -ExecutionPolicy Bypass -File ml_research\scripts\uni_run.ps1 -Raw ml_research\data\raw\kaggle_kebede\oscc_kaggle_kebede_v1.zip
   (-Raw takes the zip (recommended) or the extracted folder)
   ... -Foreground          # run in this window instead of a separate minimized window
   ... -MaxTissueThreshold 255  # ablation only: override the protocol's tissue cap (default 40, ADR-0002)
