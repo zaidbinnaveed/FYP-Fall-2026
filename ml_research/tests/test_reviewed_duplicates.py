@@ -100,7 +100,7 @@ def test_the_shipped_list_is_valid_and_names_the_two_reviewed_pairs() -> None:
         ("OSCC_400x_417.jpg", "OSCC_400x_423.jpg"),
     }
     for pair in reviewed.pairs:
-        assert pair.reviewer == "Claude Code, pending Zaid confirmation"
+        assert pair.reviewer == "Zaid Bin Naveed (visual confirmation)"
         assert "pairs_at_5-6.jpg" in pair.evidence
 
 
@@ -178,3 +178,27 @@ def test_malformed_lists_are_rejected(tmp_path: Path, mutate: object, message: s
     path.write_text(yaml.safe_dump(data), "utf-8")
     with pytest.raises(ReviewedDuplicatesError, match=message):
         load_reviewed_duplicates(path)
+
+
+def test_confirming_a_pair_does_not_invalidate_a_prepared_dataset(tmp_path: Path) -> None:
+    """A dataset prepared while the pairs were 'pending confirmation' is still up to date after
+    the reviewer/date are recorded (ADR-0005, 24 Nov 2026); a real settings change still stops."""
+    import json
+
+    raw = make_test_zip(
+        tmp_path / "raw.zip", originals_per_class=24, augmented_per_original=1, size=(300, 260)
+    )
+    out = prepare(raw, tmp_path / "out", PrepareSettings(dataset_version="synthetic-review"))
+    info_path = out / "dataset.json"
+    info = json.loads(info_path.read_text("utf-8"))
+    for pair in info["settings"]["reviewed_duplicates"]["pairs"]:
+        pair["reviewer"], pair["date"] = "Claude Code, pending Zaid confirmation", "2026-11-22"
+    info_path.write_text(json.dumps(info), "utf-8")
+    created = info["created_at"]
+    assert prepare(raw, out, PrepareSettings(dataset_version="synthetic-review")) == out
+    assert json.loads(info_path.read_text("utf-8"))["created_at"] == created  # skipped, not rebuilt
+
+    info["settings"]["duplicate_threshold"] = 6
+    info_path.write_text(json.dumps(info), "utf-8")
+    with pytest.raises(PrepareError, match="different input or settings"):
+        prepare(raw, out, PrepareSettings(dataset_version="synthetic-review"))

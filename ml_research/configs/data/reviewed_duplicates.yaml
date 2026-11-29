@@ -1,4 +1,5 @@
 # Reviewed same-field pairs (ADR-0005). Each pair was confirmed by visual inspection to show the same
+# (proposed from the pair sheet by Claude Code on 22 Nov 2026; confirmed by Zaid Bin Naveed on 24 Nov 2026)
 # tissue field, although its pHash distance (6) is above the duplicate threshold (4). `prepare`
 # links each pair in the duplicate graph and then applies the ordinary duplicate rules.
 #
@@ -24,8 +25,8 @@ pairs:
       Same field, slightly shifted: the same keratin pearl and the same two holes at the bottom
       edge. pHash distance 6.
     evidence: docs/audit/figures/pairs_at_5-6.jpg row 7
-    reviewer: Claude Code, pending Zaid confirmation
-    date: "2026-11-22"
+    reviewer: Zaid Bin Naveed (visual confirmation)
+    date: "2026-11-24"
   - a:
       name: OSCC_400x_417.jpg
       sha256: 072396af894c7064624a28c5c1d22de6b771227a7e74fc4bbe7d940fa8168484
@@ -36,5 +37,5 @@ pairs:
       Same field and the same cells, with a different colour balance (one image is more saturated).
       pHash distance 6.
     evidence: docs/audit/figures/pairs_at_5-6.jpg row 9
-    reviewer: Claude Code, pending Zaid confirmation
-    date: "2026-11-22"
+    reviewer: Zaid Bin Naveed (visual confirmation)
+    date: "2026-11-24"

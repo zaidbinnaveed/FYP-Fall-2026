@@ -1,8 +1,9 @@
 # ADR-0005: pHash duplicate threshold 4, group threshold 10, and a reviewed same-field list
 
 - **Status:** Decided by Zaid on 22 Nov 2026, before the university run (decision B1 of the FYP-I
-  audit, option (b)). The two reviewed pairs await Zaid's own visual confirmation
-  (`reviewer: Claude Code, pending Zaid confirmation` in the list). Supervisor sign-off: see
+  audit, option (b)). Zaid Bin Naveed visually confirmed both reviewed pairs (OSCC_100x_81/82
+  and OSCC_400x_417/423) on 24 Nov 2026 (`reviewer: Zaid Bin Naveed (visual confirmation)`,
+  `date: "2026-11-24"` in the list). Supervisor sign-off: see
   `docs/audit/SUPERVISOR_SIGNOFF.md`.
 - **Amends:** `oscc-ml prepare` deduplication (plan R1 step 3: "pHash Hamming ≤ 6, tune by visual
   inspection of a sample"). Tiling, normalisation, the split rule, the leakage test, `protocol.yaml`
@@ -131,4 +132,9 @@ These are dry-run counts. The reportable numbers are the ones the university run
 - Tests: `tests/test_reviewed_duplicates.py` (loading, not-applicable case, merge with the duplicate
   rules, missing file and conflicting labels fail loudly, malformed lists rejected) and
   `tests/audit/test_verify_independent.py::test_reviewed_pairs_are_reproduced_independently`.
-- Open: Zaid confirms pairs 7 and 9 from the sheet; pair 6 stays unconfirmed (leak-safe).
+- Closed 24 Nov 2026: Zaid Bin Naveed visually confirmed pairs 7 and 9 from the sheet. Pair 6
+  stays unconfirmed (leak-safe).
+- Recording the reviewer and date does not change the data: `prepare` compares its settings
+  without the review metadata (`reason`, `evidence`, `reviewer`, `date`), so a dataset
+  prepared before the confirmation is still recognised as up to date (it is not rebuilt,
+  and `prepare` does not stop with "different settings").
