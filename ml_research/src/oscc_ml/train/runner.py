@@ -315,7 +315,7 @@ def _execute(
             # a stop between "completed" and the journal leaves it missing or stale: rebuild it
             journal.safely(journal.write_run_journal, existing)
             return existing
-        stop.check()  # past the time limit: do not start or continue another run
+        stop.check_deadline()  # past the time limit: do not start or continue another run
         if existing is not None:
             saved_info = read_json(existing / "run_info.json")
             if saved_info.get("checkpoint_format") != checkpoint.FORMAT_VERSION:
@@ -327,9 +327,11 @@ def _execute(
                 )
                 existing = None
             else:
-                problems = checkpoint.provenance_differences(
-                    saved_info.get("provenance") or {}, prov
-                )
+                saved = dict(saved_info.get("provenance") or {})
+                resolved = existing / "config.resolved.yaml"
+                if resolved.is_file():  # the full config, so a refusal names each changed value
+                    saved["config"] = yaml.safe_load(resolved.read_text("utf-8"))
+                problems = checkpoint.provenance_differences(saved, prov)
                 if problems:
                     raise checkpoint.ResumeRefusedError(
                         checkpoint.refusal_message(existing, problems)

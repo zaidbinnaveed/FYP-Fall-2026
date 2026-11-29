@@ -86,6 +86,15 @@ def stop_if_no_time_for(seconds: float) -> None:
         check()
 
 
+def check_deadline() -> None:
+    """Between runs and evaluations: raise only if the deadline has passed (a stop reason left
+    over from an earlier run in this process is ignored)."""
+    left = seconds_left()
+    if left is not None and left <= 0:
+        _state.reason = TIME_LIMIT
+        raise StopRequested(TIME_LIMIT)
+
+
 def time_limit_reached() -> bool:
     return _state.reason == TIME_LIMIT
 

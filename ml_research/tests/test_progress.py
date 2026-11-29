@@ -57,7 +57,7 @@ def prepared(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
     """The same synthetic release as a zip (with a top folder) and as an extracted folder."""
     root = tmp_path_factory.mktemp("ident")
     raw_zip = make_test_zip(
-        root / "raw.zip", originals_per_class=12, augmented_per_original=1, size=(300, 260)
+        root / "raw.zip", originals_per_class=24, augmented_per_original=1, size=(300, 260)
     )
     folder = root / "extracted" / "nested" / "release"
     with zipfile.ZipFile(raw_zip) as archive:
@@ -224,7 +224,9 @@ def test_no_time_for_another_epoch_stops_now() -> None:
 def test_uni_run_stops_at_the_time_limit_and_saves_progress(
     tmp_path: Path, config_dir: Path
 ) -> None:
-    raw = make_test_zip(tmp_path / "raw.zip", originals_per_class=12, augmented_per_original=1)
+    raw = make_test_zip(
+        tmp_path / "raw.zip", originals_per_class=24, augmented_per_original=1, size=(300, 260)
+    )
     progress = tmp_path / "out" / "oscc_progress.zip"
     options = PipelineOptions(
         raw=raw,

@@ -251,7 +251,7 @@ def evaluate_all(
                 _record_tau(runs_dir, run_dir, info, read_json(run_dir / EVALUATION_FILE))
             done.append(run_dir)
             continue
-        stop.check()  # uni-run time limit: stop before the next evaluation
+        stop.check_deadline()  # uni-run time limit: stop before the next evaluation
         try:
             logger.info("evaluating %s", run_dir.name)
             evaluation = evaluate_run(run_dir, data_root=data_root, device=device, **kwargs)

@@ -310,8 +310,6 @@ def test_corrupt_checkpoint_falls_back_and_the_result_is_identical(
     _same_results(resumed, reference)
     events = (run_dir / "events.jsonl").read_text("utf-8")
     assert "falling back to the previous checkpoint last.prev.pt (epoch 1)" in events
-    discarded = (run_dir / "observations" / "discarded_epochs.jsonl").read_text("utf-8")
-    assert '"epoch": 2' in discarded  # the epoch trained twice is kept, not lost
     epochs = (run_dir / "observations" / "epochs.jsonl").read_text("utf-8").splitlines()
     assert [json.loads(x)["epoch"] for x in epochs] == [1, 2, 3]
 
@@ -326,6 +324,11 @@ def test_no_usable_checkpoint_restarts_from_epoch_one(
     resumed = run_training(MODEL, runs_dir=tmp_path, resume=True, **_kwargs(config_dir, data_root))
     _same_results(resumed, reference)
     assert "restarted_from_epoch_1" in (run_dir / "events.jsonl").read_text("utf-8")
+    # the records of the two epochs trained before are kept, not lost or duplicated
+    discarded = (run_dir / "observations" / "discarded_epochs.jsonl").read_text("utf-8")
+    assert [json.loads(x)["record"]["epoch"] for x in discarded.splitlines()] == [1, 2]
+    epochs = (run_dir / "observations" / "epochs.jsonl").read_text("utf-8").splitlines()
+    assert [json.loads(x)["epoch"] for x in epochs] == [1, 2, 3]
 
 
 @pytest.mark.slow
