@@ -257,6 +257,30 @@ def settings_record(settings: PrepareSettings) -> dict[str, Any]:
     return roundtrip
 
 
+REVIEW_METADATA = ("reason", "evidence", "reviewer", "date")
+
+
+def comparable_settings(record: Any) -> Any:
+    """Settings as far as they define the data: the review metadata of reviewed duplicate pairs
+    (who confirmed a pair, when, and why) is dropped; the pair files and hashes stay. Recording a
+    confirmation must not make an identical prepared dataset look different (ADR-0005)."""
+    if not isinstance(record, dict):
+        return record
+    out = dict(record)
+    reviewed = out.get("reviewed_duplicates")
+    if isinstance(reviewed, dict) and isinstance(reviewed.get("pairs"), list):
+        out["reviewed_duplicates"] = {
+            **reviewed,
+            "pairs": [
+                {k: v for k, v in pair.items() if k not in REVIEW_METADATA}
+                if isinstance(pair, dict)
+                else pair
+                for pair in reviewed["pairs"]
+            ],
+        }
+    return out
+
+
 def prepare(
     raw: Path,
     out: Path,
@@ -278,9 +302,9 @@ def prepare(
         existing = out / "dataset.json"
         if existing.is_file() and not manifest_only:
             info = read_json(existing)
-            if info.get("source") == fingerprint and info.get("settings") == settings_record(
-                settings
-            ):
+            if info.get("source") == fingerprint and comparable_settings(
+                info.get("settings")
+            ) == comparable_settings(settings_record(settings)):
                 logger.info("prepare: %s already built from this input, skipping", out)
                 return out
             if not force:
