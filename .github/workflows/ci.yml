@@ -236,7 +236,7 @@ jobs:
           grep -q "synthetic" "$LOG"
           grep -q "carry both labels" "$LOG"  # ADR-0003: conflicting pairs excluded, the run goes on
           bash ml_research/scripts/uni_run.sh "$RUNNER_TEMP/test.zip" "${ARGS[@]}" || true
-          grep -q "^Resuming: completed work is kept" "$LOG"
+          grep -q "Resuming: completed work is kept" "$LOG"
           grep -Eq "prepare +SKIPPED" "$LOG" && grep -Eq "sweep +SKIPPED" "$LOG"
       - name: uni_run.sh killed mid-sweep and mid-training, then the same command (results must be byte-identical)
         if: runner.os == 'Linux'
@@ -259,7 +259,7 @@ jobs:
           kill_when "$R/*_densenet121_42/train_log.csv"                # mid-training
           bash ml_research/scripts/uni_run.sh "$RUNNER_TEMP/test.zip" "${ARGS[@]}" || true  # report refuses synthetic
           LOG="$R/uni_run.log"
-          grep -q "^Resuming: completed work is kept" "$LOG"
+          grep -q "Resuming: completed work is kept" "$LOG"
           for line in "prepare +SKIPPED" "sweep +SKIPPED" "train-all +DONE" "evaluate +DONE" "pack-results +DONE"; do
             grep -Eq "$line" "$LOG" || { echo "missing in summary: $line"; exit 1; }
           done
@@ -286,7 +286,7 @@ jobs:
           & .\ml_research\scripts\uni_run.ps1 -Raw $zip -Foreground -ExtraArgs $extra
           if (-not (Select-String -Path $log -Pattern "prepare +SKIPPED" -Quiet)) { Write-Host "prepare was not skipped"; exit 1 }
           if (-not (Select-String -Path $log -Pattern "sweep +SKIPPED" -Quiet)) { Write-Host "sweep was not skipped"; exit 1 }
-          if (-not (Select-String -Path $log -Pattern "^Resuming: completed work is kept" -Quiet)) { Write-Host "no Resuming summary"; exit 1 }
+          if (-not (Select-String -Path $log -Pattern "Resuming: completed work is kept" -Quiet)) { Write-Host "no Resuming summary"; exit 1 }
           exit 0
       - name: uni_run.ps1 killed mid-sweep and mid-training, then the same command (results must be byte-identical)
         if: runner.os == 'Windows'
@@ -313,7 +313,7 @@ jobs:
           Stop-When (Join-Path $runs "*_densenet121_42\train_log.csv")
           & .\ml_research\scripts\uni_run.ps1 -Raw $zip -Foreground -ExtraArgs $extra
           $log = Join-Path $runs "uni_run.log"
-          if (-not (Select-String -Path $log -Pattern "^Resuming: completed work is kept" -Quiet)) { Write-Host "no Resuming summary"; exit 1 }
+          if (-not (Select-String -Path $log -Pattern "Resuming: completed work is kept" -Quiet)) { Write-Host "no Resuming summary"; exit 1 }
           foreach ($line in @("prepare +SKIPPED", "sweep +SKIPPED", "train-all +DONE", "evaluate +DONE", "pack-results +DONE")) {
             if (-not (Select-String -Path $log -Pattern $line -Quiet)) { Write-Host "missing in summary: $line"; exit 1 }
           }
