@@ -100,6 +100,7 @@ def run_sweep(
                     "training_time_seconds": metrics.get("training_time_seconds"),
                     "mean_epoch_seconds": metrics.get("mean_epoch_seconds"),
                     "run": run_dir.name,
+                    "git_commit": read_json(run_dir / "run_info.json").get("git_commit"),
                     "per_epoch_record": f"{run_dir.name}/observations/epochs.jsonl",
                 }
             )
@@ -161,17 +162,20 @@ def run_sweep(
         "lr_decisions": lr_decisions,
         "created_at": iso(utc_now()),
     }
-    write_json(chosen_lr_path(runs_dir), result)
+    # Decisions first (each recorded once, even after a crash and re-run), chosen_lr.json last:
+    # its presence means the sweep is complete.
     for row in lr_decisions:
-        observe.record_decision(
+        observe.record_decision_once(
             runs_dir,
             "sweep",
+            f"{dataset_version} epochs={epochs} lr={row['lr']:g}",
             f"LR {row['lr']:g} {row['decision']}",
             reason=row["reason"],
             mean_val_auc=row["mean_val_auc"],
             val_auc_by_model=row["val_auc_by_model"],
             evidence=f"{SWEEP_DIR_NAME}/{CHOSEN_LR_FILE}",
         )
+    write_json(chosen_lr_path(runs_dir), result)
     observe.snapshot_environment(runs_dir, device)
     journal.safely(journal.write_sweep_journal, runs_dir)
     journal.safely(journal.write_pipeline_journal, runs_dir)

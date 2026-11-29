@@ -145,7 +145,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.ml == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60  # includes the kill/resume tests (ResNet50 + ViT on CPU)
     defaults:
       run:
         working-directory: ml_research
@@ -197,7 +197,7 @@ jobs:
       matrix:
         os: [ubuntu-24.04, windows-2025]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.3.3
@@ -236,7 +236,37 @@ jobs:
           grep -q "synthetic" "$LOG"
           grep -q "carry both labels" "$LOG"  # ADR-0003: conflicting pairs excluded, the run goes on
           bash ml_research/scripts/uni_run.sh "$RUNNER_TEMP/test.zip" "${ARGS[@]}" || true
+          grep -q "Resuming: completed work is kept" "$LOG"
           grep -Eq "prepare +SKIPPED" "$LOG" && grep -Eq "sweep +SKIPPED" "$LOG"
+      - name: uni_run.sh killed mid-sweep and mid-training, then the same command (results must be byte-identical)
+        if: runner.os == 'Linux'
+        run: |
+          R="$RUNNER_TEMP/runs-killed"
+          ARGS=(--foreground --data-root ml_research/data/processed/synthetic-ci --dataset-version synthetic-ci
+                --device cpu --random-init --sweep-epochs 1 --epochs 1 --bootstrap 50 --latency-warmup 1 --latency-runs 2
+                --runs-dir "$R")
+          kill_when() {  # start the run, hard-kill it (SIGKILL, like a power cut) once $1 matches
+            bash ml_research/scripts/uni_run.sh "$RUNNER_TEMP/test.zip" "${ARGS[@]}" > /dev/null 2>&1 &
+            local pid=$!
+            for _ in $(seq 1 1800); do
+              if compgen -G "$1" > /dev/null; then kill -9 "$pid"; wait "$pid" || true; echo "killed at: $1"; return 0; fi
+              kill -0 "$pid" 2>/dev/null || { echo "run ended before $1"; return 1; }
+              sleep 1
+            done
+            return 1
+          }
+          kill_when "$R/sweep/*_vit_b_16_42_lr1e-5/train_log.csv"      # mid-sweep (first ViT trial)
+          kill_when "$R/*_densenet121_42/train_log.csv"                # mid-training
+          bash ml_research/scripts/uni_run.sh "$RUNNER_TEMP/test.zip" "${ARGS[@]}" || true  # report refuses synthetic
+          LOG="$R/uni_run.log"
+          grep -q "Resuming: completed work is kept" "$LOG"
+          for line in "prepare +SKIPPED" "sweep +SKIPPED" "train-all +DONE" "evaluate +DONE" "pack-results +DONE"; do
+            grep -Eq "$line" "$LOG" || { echo "missing in summary: $line"; exit 1; }
+          done
+          PY=ml_research/.venv/bin/python
+          $PY ml_research/scripts/audit/m2_fingerprint.py --from-runs ml_research/runs --out "$RUNNER_TEMP/a.json"
+          $PY ml_research/scripts/audit/m2_fingerprint.py --from-runs "$R" --out "$RUNNER_TEMP/b.json"
+          $PY ml_research/scripts/audit/m2_fingerprint.py --compare "$RUNNER_TEMP/a.json" "$RUNNER_TEMP/b.json"
       - name: uni_run.ps1 on a synthetic Kaggle-like zip, twice (second run must skip)
         if: runner.os == 'Windows'
         shell: powershell
@@ -256,13 +286,60 @@ jobs:
           & .\ml_research\scripts\uni_run.ps1 -Raw $zip -Foreground -ExtraArgs $extra
           if (-not (Select-String -Path $log -Pattern "prepare +SKIPPED" -Quiet)) { Write-Host "prepare was not skipped"; exit 1 }
           if (-not (Select-String -Path $log -Pattern "sweep +SKIPPED" -Quiet)) { Write-Host "sweep was not skipped"; exit 1 }
+          if (-not (Select-String -Path $log -Pattern "Resuming: completed work is kept" -Quiet)) { Write-Host "no Resuming summary"; exit 1 }
           exit 0
+      - name: uni_run.ps1 killed mid-sweep and mid-training, then the same command (results must be byte-identical)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP "test.zip"
+          $runs = Join-Path $env:RUNNER_TEMP "runs-killed"
+          $extra = @("--data-root", "ml_research/data/processed/synthetic-ci", "--dataset-version", "synthetic-ci",
+                     "--device", "cpu", "--random-init", "--sweep-epochs", "1", "--epochs", "1",
+                     "--bootstrap", "50", "--latency-warmup", "1", "--latency-runs", "2", "--runs-dir", $runs)
+          $oscc = (Resolve-Path "ml_research\.venv\Scripts\oscc-ml.exe").Path
+          $quoted = @("uni-run", "--raw", $zip) + $extra | ForEach-Object { '"' + $_ + '"' }
+          function Stop-When([string]$pattern) {
+            # start the run, then TerminateProcess it (a hard kill, like a power cut) once $pattern exists
+            $p = Start-Process -FilePath $oscc -ArgumentList $quoted -NoNewWindow -PassThru -RedirectStandardOutput (Join-Path $env:RUNNER_TEMP "out.txt")
+            for ($i = 0; $i -lt 3600; $i++) {
+              if (Test-Path $pattern) { Stop-Process -Id $p.Id -Force; $p.WaitForExit(); Write-Host "killed at: $pattern"; return }
+              if ($p.HasExited) { Write-Host "run ended before $pattern"; exit 1 }
+              Start-Sleep -Milliseconds 500
+            }
+            Write-Host "timed out waiting for $pattern"; exit 1
+          }
+          Stop-When (Join-Path $runs "sweep\*_vit_b_16_42_lr1e-5\train_log.csv")
+          Stop-When (Join-Path $runs "*_densenet121_42\train_log.csv")
+          & .\ml_research\scripts\uni_run.ps1 -Raw $zip -Foreground -ExtraArgs $extra
+          $log = Join-Path $runs "uni_run.log"
+          if (-not (Select-String -Path $log -Pattern "Resuming: completed work is kept" -Quiet)) { Write-Host "no Resuming summary"; exit 1 }
+          foreach ($line in @("prepare +SKIPPED", "sweep +SKIPPED", "train-all +DONE", "evaluate +DONE", "pack-results +DONE")) {
+            if (-not (Select-String -Path $log -Pattern $line -Quiet)) { Write-Host "missing in summary: $line"; exit 1 }
+          }
+          $py = "ml_research\.venv\Scripts\python.exe"
+          & $py ml_research\scripts\audit\m2_fingerprint.py --from-runs ml_research\runs --out (Join-Path $env:RUNNER_TEMP "a.json")
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $py ml_research\scripts\audit\m2_fingerprint.py --from-runs $runs --out (Join-Path $env:RUNNER_TEMP "b.json")
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & $py ml_research\scripts\audit\m2_fingerprint.py --compare (Join-Path $env:RUNNER_TEMP "a.json") (Join-Path $env:RUNNER_TEMP "b.json")
+          exit $LASTEXITCODE
+      - name: Kill, resume and progress-handoff tests on Windows (pytest, CPU smoke settings, ResNet50 + ViT)
+        if: runner.os == 'Windows'
+        shell: powershell
+        working-directory: ml_research
+        run: |
+          & .venv\Scripts\python.exe scripts\install_pinned.py --python .venv\Scripts\python.exe --torch cpu --extra train --dev
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          & .venv\Scripts\python.exe -m pytest -v tests/test_checkpoint.py tests/test_progress.py tests/test_notebooks.py tests/test_resume_kill.py
+          exit $LASTEXITCODE
       - name: Show uni_check.log and uni_run.log
         if: always()
         shell: bash
         run: |
           cat ml_research/runs/uni_check.log || true
           tail -n 60 ml_research/runs/uni_run.log || true
+          tail -n 80 "$RUNNER_TEMP/runs-killed/uni_run.log" || true
 
   secrets:
     name: Secret scan (gitleaks)
