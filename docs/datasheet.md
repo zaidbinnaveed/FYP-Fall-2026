@@ -2,8 +2,8 @@
 
 Plan R1 step 9 (SRS user-documentation item). Precedence: SDS > SRS > Proposal.
 
-> **Status (21 Nov 2026).** The university run has not happened yet, so no reportable composition numbers exist. This datasheet uses two clearly marked sources:
-> - **Dry run (full dataset, manifest only).** `oscc-ml prepare --manifest-only` on the complete extracted Kaggle copy, on the team laptop. It covers hashing, deduplication, label-conflict exclusion, grouping, the split and the leakage test, but no patches. The evidence is in ADR-0003.
+> **Status (29 Nov 2026).** The training run has not happened yet. This datasheet uses two clearly marked sources:
+> - **Dry run (full dataset, manifest only, 22 Nov 2026, ADR-0005 thresholds).** `oscc-ml prepare --manifest-only` on the complete Kaggle copy, identical for the extracted folder and for `oscc_kaggle_kebede_v1.zip`, and reproduced independently by `ml_research/scripts/audit/verify_dataset_independent.py` (46/46 checks, two byte-identical runs). It covers hashing, deduplication, label-conflict exclusion, grouping, the split and the leakage test, but no patches. Evidence: ADR-0003 and ADR-0005.
 > - **SAMPLE ONLY.** The generated audit of the 60-image development sample, `docs/results/dataset_audit.md`.
 >
 > After the university run, regenerate the audit with `oscc-ml audit --prepared runs/dataset/oscc-unified-v1` (after `import-results`), then replace the marked numbers here with the audit's.
@@ -38,9 +38,9 @@ Not used here (decision O9, needs supervisor approval): any other external datas
   | test | 31 | 95 |
 
 - **Link to the Rahman release.** Checked without downloading any image: the Mendeley file listing (1,224 JPEGs with per-file SHA-256) was compared with the Kaggle copy.
-  - All 1,224 Kaggle original file names appear in the Mendeley listing.
-  - The 60 development-sample originals are byte-identical to their Mendeley counterparts.
-  - Mendeley v1 and v2 hold the same 1,224 files.
+  - All 1,224 Kaggle originals are byte-identical (SHA-256) to the Mendeley v2 files, with none missing on either side (FYP-I audit §4.1, 22 Nov 2026).
+  - Mendeley v1 and v2 hold the same 1,224 files with the same names, sizes and SHA-256 (API listings saved 22 Nov 2026).
+  - The Kaggle page states "CC0: Public Domain" (JSON-LD `license` field, page retrieved 2026-11-22T13:49:44Z).
 - **[11]:** six metadata files only, about 0.7 MB, in `ml_research/data/raw/multi_oscc_github/`: README, LICENSE, `Data/all_metadata.json`, `Data/split_seed=2024.json` and two clinical CSVs. No images.
 - **[10]:** the file list was read through the Zenodo API. Nothing was downloaded (§7).
 
@@ -52,21 +52,25 @@ Not used here (decision O9, needs supervisor approval): any other external datas
   - 400x: 201 Normal and 495 OSCC.
   - These match the Rahman description of 230 patients.
 - 3,968 publisher augmented copies (`aug_<n>_<n>.jpg`, 224×224, train folder only).
-- Originals are mostly 2048×1536 or 1536×2048.
+- Kept image sizes: 956 are 2048×1536, 222 are 1536×2048 and 1 is 1435×916 (supersedes the plan's "about 2040×1536", audit m3).
 
-**After preparation — dry run, full dataset, manifest only (21 Nov 2026; see ADR-0003).**
+**After preparation: dry run, full dataset, manifest only (22 Nov 2026; ADR-0003 and ADR-0005).**
 
 | Quantity | Value |
 | --- | --- |
 | `aug_` copies excluded by name | 3,968 |
-| Same-label duplicates removed | 11 |
-| Images excluded for label conflict (18 clusters: 14 byte-identical, 4 near-duplicate) | 41 |
-| Kept images | **1,172** |
-| Groups | 1,066 (largest 34) |
-| train | 824 images (191 non-OSCC / 633 OSCC) |
-| val | 175 images (40 / 135) |
-| test | 173 images (39 / 134) |
+| Same-label duplicates removed (threshold 4 plus the 2 reviewed same-field pairs) | 10 |
+| Images excluded for label conflict (17 clusters: 14 byte-identical, 3 near-duplicate) | 35 |
+| Kept images | **1,179** |
+| Groups | 1,056 (largest 36) |
+| train | 829 images (191 non-OSCC / 638 OSCC) |
+| val | 174 images (39 / 135) |
+| test | 176 images (41 / 135) |
 | Leakage test | passed |
+
+No two kept images in different splits are within pHash distance 10; the closest cross-split pair is at 12. pHash distances are always even (each 64-bit pHash has exactly 32 one-bits, checked on all 5,192 files), so thresholds 4/5, 6/7 and 10/11 behave identically (audit m7, ADR-0005). The prepared manifest's identity is recorded in `ml_research/configs/data/expected_manifest.json`, and every `prepare` of this release must reproduce it.
+
+Before ADR-0005 (threshold 6, 21 Nov 2026), the dry run kept 1,172 images (824 / 175 / 173), with 18 conflict clusters and 41 excluded images. Those numbers are superseded.
 
 Patch counts, the tissue-filter statistics and the per-magnification table come only from the university run.
 
@@ -80,7 +84,7 @@ Patch counts, the tissue-filter statistics and the per-magnification table come 
 
 1. **Hash pass.** One image at a time: SHA-256, the pHash of each of the 8 rotations/flips, width/height, label, magnification and publisher folder.
 2. **Publisher augmented copies.** `aug_*` files are excluded **by name**. pHash alone cannot link a 224 px crop to its 2048 px original. The manifest records each copy's nearest original.
-3. **Deduplication.** Originals within pHash Hamming distance **6** (minimum over the 8 transforms), or with the same SHA-256, form one duplicate cluster. Each cluster keeps one image: from the publisher's val/test folders if possible, then the largest.
+3. **Deduplication (ADR-0005).** Originals within pHash Hamming distance **4** (minimum over the 8 transforms), or with the same SHA-256, form one duplicate cluster. The reviewed same-field pairs in `ml_research/configs/data/reviewed_duplicates.yaml` are linked as well. Each cluster keeps one image: from the publisher's val/test folders if possible, then the largest.
 4. **Label conflicts (ADR-0003).** A cluster whose members carry both labels is excluded as a whole. Each member gets `status = label_conflict`, and the counts go into `dataset.json`.
 5. **Grouping.** No patient IDs exist (L1), so images are grouped by pHash similarity (single linkage at distance 10). This is a documented deviation from patient grouping (CLAUDE.md §4).
 6. **Split.** Grouped, stratified 70:15:15 with seed 42. `prepare` stops if any split is more than 10 points off target.
@@ -101,7 +105,9 @@ A regression lock (`ml_research/tests/test_prepare_regression.py`) keeps `prepar
 - **No patient or slide identifiers exist**, either in the Kaggle copy or in the original release (L1). The Mendeley listing was checked on 21 Nov 2026: it has 1,224 JPEGs named `<Class>_<mag>_<n>.jpg` in four folders and no metadata file.
 - The split is never changed by hand.
 
-## 7. Multi-OSCC ([10]/[11]) — external positive-only test set (pending)
+**The publisher's Kaggle split leaks (audit m8).** Among the 1,224 originals, 16 groups of byte-identical files exist. **7 of them span the publisher's own train/val/test folders, and 6 of those carry opposite labels**: the same file is published as Normal in one folder and OSCC in another. These counts (16 / 7 / 6) were recomputed from the verifier's `files.csv` on 22 Nov 2026. Any result reported on the publisher's split is therefore partly measured on images seen in training, sometimes with the opposite label. This is one reason published accuracies on this dataset are not comparable with our leak-free re-split (plan §3 consequence 7). Our `prepare` ignores the publisher's split and excludes conflicting clusters.
+
+## 7. Multi-OSCC ([10]/[11]): external positive-only test set (deferred to FYP-II, audit M6)
 
 - **Role (plan §3, decision 3).** Test only, positives only, never used for training or threshold selection. It measures recall at τ on OSCC from an unseen source, per magnification (×400 is the closest match to [12]).
 - **What the metadata holds** ([11], `all_metadata.json`):
@@ -111,7 +117,7 @@ A regression lock (`ml_research/tests/test_prepare_regression.py`) keeps `prepar
   - `clinical_data_2024.csv` has 1,325 rows of clinical variables. It is not used here.
   - There is no normal tissue, so it cannot test specificity.
 - **Images.** They are not in the GitHub repository. Zenodo [10] holds one file, `Multi-OSCCPI-Dataset.zip`, of 34,597,662,319 bytes (≈ 34.6 GB, md5 `46e9df38e6a406b3952134b3be973bf4`). From the README and the metadata paths, it contains six images per patient (two each at ×200, ×400 and ×1000) stored as per-patient `.npy` arrays. That layout has not been checked against the actual files, because nothing was downloaded.
-- **Status.** The Zenodo API answered from the team laptop on 21 Nov 2026, but the archive is too large for the laptop's connection. **Images pending:** download on the university network, then an import step that reads only the ×400 (or all) images of the 200 test-split patients, or of all patients. That step is not written yet.
+- **Status.** The Zenodo API answered from the team laptop on 21 Nov 2026, but the archive is too large for the laptop's connection. The external test is **deferred to FYP-II** (RQ3, audit M6). It is not needed for the FYP-I baselines and is never used for training in the primary benchmark. When it is taken up: download on the university network, then an import step (not written yet) that reads the ×400 (or all) images of the 200 test-split patients, or of all patients.
 
 ## 8. Uses
 
@@ -122,7 +128,7 @@ A regression lock (`ml_research/tests/test_prepare_regression.py`) keeps `prepar
 
 ### L1. No patient or slide identifiers: images of one patient may fall in different splits
 
-- **GitHub check (18 Nov 2026).** The Rahman GitHub repository (`Tabassum2019/...`, last commit `a8ed534`) contains only a README. It points to Mendeley and states 230 patients.
+- **GitHub check (18 Nov 2026).** The Rahman GitHub repository (`Tabassum2019/A-histopathological-image-repository-of-normal-epithelium-of-Oral-Cavity-and-OSCC`, last commit `a8ed534`, 6 Dec 2019), read through the GitHub API, contains only a `README.md`: no images, no CSV, no metadata, no releases. It points to Mendeley and states 1,224 images (89 Normal + 439 OSCC at 100x, 201 Normal + 495 OSCC at 400x) from **230 patients**.
 - **Mendeley check (21 Nov 2026).** Dataset page and file listing only, no image downloads. Both versions hold just the 1,224 JPEGs (`<Class>_<mag>_<n>.jpg`). There is no metadata file and no patient or slide field, so no patient-to-image mapping exists.
 
 **Consequence.** With 1,224 images from 230 patients, most patients contribute several images. pHash grouping removes copies and near-copies but cannot detect:
@@ -142,22 +148,22 @@ The Rahman release, and therefore [12], contains 14 byte-identical Normal/OSCC p
 
 The correct label is unknown, so all members are excluded (ADR-0003). Other mislabelled images that are not duplicates cannot be detected this way.
 
-### L3. pHash threshold at its edge
+### L3. pHash threshold at its edge (resolved by ADR-0005)
 
-At distance 6, a few unrelated images are matched:
+At distance 6 (the setting before 22 Nov 2026), a few unrelated images were matched:
 - one false near-duplicate label-conflict cluster (`dup-00052`: 5 different fields, so 5 usable images excluded);
 - one false same-label duplicate (`OSCC_100x_153` ↔ `OSCC_100x_108`, 1 image dropped).
 
-Leakage is unaffected, because grouping at distance 10 keeps similar images in one split. The threshold is unchanged pending a team decision.
+ADR-0005 (22 Nov 2026) set the duplicate threshold to 4 and added a reviewed list of two visually confirmed same-field pairs at distance 6. `dup-00052` and `OSCC_400x_200` are no longer excluded. One pair at distance 6 (`OSCC_100x_66` – `OSCC_400x_489`) stays unconfirmed; it is leak-safe, because both images are in one group and in one split. Leakage is unaffected by the threshold, because grouping at distance 10 keeps similar images in one split.
 
 ### L4. Imbalance and acquisition
 
 - About 23% of kept images are non-OSCC, and Normal at 100x is the smallest cell (89 originals).
 - All images come from one source, captured on a Leica ICC50 HD microscope according to the Mendeley description. Results may not transfer to other microscopes or scanners. This is what RQ3 and Multi-OSCC address.
 
-### L5. Multi-OSCC images not yet available
+### L5. Multi-OSCC images not yet available (deferred to FYP-II)
 
-Only the metadata is local (§7). Until the archive is obtained, there is no external-test result. Reports must say "not yet run".
+Only the metadata is local (§7). Until the archive is obtained, which is deferred to FYP-II, there is no external-test result. Reports must say "not yet run".
 
 ## 10. Notes for model cards (threats to validity, not dataset limitations)
 
