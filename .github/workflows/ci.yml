@@ -5,13 +5,20 @@ on:
     branches: ["phase/**"]
   pull_request:
     branches: [main]
+    # `edited` too, so CI runs when a PR's base branch changes (e.g. a stacked PR retargeted to
+    # main); edits of only the title or body are skipped by the job conditions below.
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # One group per PR (pull_request) or per branch (push): a new run cancels only older runs of the
+  # same PR/branch. A title/body-only edit gets a group of its own, so it never cancels a real run.
+  group: >-
+    ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}${{
+    (github.event.action == 'edited' && !github.event.changes.base) && format('-edit-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 env:
@@ -21,6 +28,7 @@ env:
 jobs:
   changes:
     name: Detect changed areas
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-24.04
     outputs:
       api: ${{ steps.filter.outputs.api }}
@@ -266,6 +274,7 @@ jobs:
 
   secrets:
     name: Secret scan (gitleaks)
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -285,7 +294,7 @@ jobs:
 
   compose:
     name: Dev stack - all services healthy
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && (github.event.action != 'edited' || github.event.changes.base)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
