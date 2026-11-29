@@ -6,7 +6,8 @@
 #
 #   bash ml_research/scripts/uni_run.sh ml_research/data/raw/kaggle_kebede/archive.zip   # background (tmux or nohup)
 #   bash ml_research/scripts/uni_run.sh <zip or extracted folder> --foreground   # in this terminal
-# Further options are passed to `oscc-ml uni-run` (see `oscc-ml uni-run --help`).
+# Further options are passed to `oscc-ml uni-run` (see `oscc-ml uni-run --help`), e.g.
+#   --stop-at 15:40   stop at a safe point before 15:40; the same command continues later
 set -euo pipefail
 
 ML="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

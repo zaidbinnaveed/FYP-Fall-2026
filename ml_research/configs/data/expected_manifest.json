@@ -1,0 +1,12 @@
+{
+  "dataset_version": "oscc-unified-v1",
+  "manifest_identity_sha256": "f770fb5fbf4776f872aabfeba1b5ae2ea88f531ae2cf5ee53346530268c23652",
+  "rule": "oscc_ml.data.identity.manifest_identity: manifest.csv with original_path cut to start at train/val/test, without n_patches/n_grid_tiles/tiling_mode, sorted by image_id, LF line endings",
+  "kept_images": 1179,
+  "split_images": {"train": 829, "val": 174, "test": 176},
+  "label_conflict_images_excluded": 35,
+  "label_conflict_clusters": {"byte_identical": 14, "near_duplicate": 3},
+  "source_images": 5192,
+  "source": "prepare --manifest-only dry runs of 22 Nov 2026 (ADR-0005 thresholds: duplicate 4, group 10, reviewed pairs applied), identical for the extracted folder ml_research/data/raw/kaggle_kebede and for oscc_kaggle_kebede_v1.zip (SHA-256 f75d25682388c85469995e16c543ebe4f889cbe8d4c521df37e2bbd1be4a6c0d)",
+  "recorded": "2026-11-29"
+}

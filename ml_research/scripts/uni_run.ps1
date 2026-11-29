@@ -9,6 +9,7 @@ continues where it stopped. Full log with tracebacks: ml_research\runs\uni_run.l
   ... -Foreground          # run in this window instead of a separate minimized window
   ... -MaxTissueThreshold 255  # ablation only: override the protocol's tissue cap (default 40, ADR-0002)
   ... -ExtraArgs "--sweep-epochs","5"   # further options for `oscc-ml uni-run`
+  ... -StopAt "15:40"      # stop at a safe point before 15:40 (lab closes); same command continues
 
 The background run opens its own minimized window. Do not close it and do not sign out of
 Windows (lock the screen with Win+L instead); Windows is kept awake while it runs.
@@ -17,6 +18,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Raw,
     [switch]$Foreground,
     [int]$MaxTissueThreshold = -1,
+    [string]$StopAt = "",
     [string[]]$ExtraArgs = @()
 )
 $ML = Split-Path -Parent $PSScriptRoot
@@ -36,6 +38,7 @@ New-Item -ItemType Directory -Force (Join-Path $ML "runs") | Out-Null
 $env:PYTHONIOENCODING = "utf-8"
 $RunArgs = @("uni-run", "--raw", $RawFull) + $ExtraArgs
 if ($MaxTissueThreshold -ge 0) { $RunArgs += @("--max-tissue-threshold", "$MaxTissueThreshold") }
+if ($StopAt) { $RunArgs += @("--stop-at", $StopAt) }
 
 if ($Foreground) {
     & $Oscc @RunArgs
