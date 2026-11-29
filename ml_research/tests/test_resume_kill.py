@@ -195,7 +195,8 @@ def test_logs_have_no_duplicates_or_gaps_and_record_every_resume(
         assert kinds.count("started") == 1
         restarts = kinds.count("resumed") + kinds.count("restarted_from_epoch_1")
         assert restarts == len(info.get("resumed_at", []))
-        assert kinds.count("interrupted") <= kinds.count("resumed")
+        # every interruption is followed by a resume (or, before the first saved epoch, a restart)
+        assert kinds.count("interrupted") <= restarts
         resumed_runs += bool(info.get("resumed_at"))
         journal = (run_dir / "TRAINING_JOURNAL.md").read_text("utf-8")
         if info.get("resumed_at"):
