@@ -348,11 +348,9 @@ Kaggle facts used here (third-party guides citing Kaggle's documentation, Nov 20
 
 The notebook stops 45 minutes before the 12 hours, so at least 30 minutes of margin are left.
 
-> **Decide first: which protocol?** Kaggle runs the `configs/protocol.yaml` of the commit it checks out, i.e. the SDS values (50 epochs, patience 7). The FYP-I reduced budget (errata E19: 20 / 3, `--sweep-epochs 2`) exists only as a hand edit on the lab PC. Kaggle and the lab must use exactly the same values, or the handoff is refused (section 8.5).
-> - To use E19, the team must commit it as a decision on its own branch.
-> - To use the SDS values, undo the lab PC's hand edit (`git checkout -- ml_research/configs/protocol.yaml`).
->
-> `--sweep-epochs` goes in the notebook's `EXTRA_ARGS` and in the lab's `-ExtraArgs`, identically.
+> **Protocol: FYP-I budget (ADR-0007, errata E19, decided 30 Nov 2026).** The committed `configs/protocol.yaml` has max 20 epochs and patience 3 (`protocol_version: sds-appendix-a-v1-e19`), and the sweep uses 2 epochs per trial. Kaggle and the lab must use exactly this committed file, or the handoff is refused (section 8.5).
+> - **Lab PC:** discard the earlier hand edit before checking out the commit: `git checkout -- ml_research/configs/protocol.yaml`.
+> - `--sweep-epochs 2` is the notebook's default `EXTRA_ARGS`. At the lab, pass the same with `-ExtraArgs "--sweep-epochs","2"` (included in the command below).
 
 ### 8.1 One-time Kaggle setup
 
@@ -400,13 +398,13 @@ The notebook stops 45 minutes before the 12 hours, so at least 30 minutes of mar
 2. In PowerShell, in the repository folder:
    ```powershell
    git fetch
-   git checkout -- ml_research/configs/protocol.yaml        # only if the team chose the committed protocol (box above)
+   git checkout -- ml_research/configs/protocol.yaml        # discard the lab's hand edit: only the committed file is used (ADR-0007)
    git checkout <commit from session_info.json>
    powershell -ExecutionPolicy Bypass -File ml_research\scripts\uni_setup.ps1   # safe to re-run; picks up dependency changes
    ml_research\.venv\Scripts\oscc-ml.exe restore-progress <Downloads>\oscc_progress.zip --sha256 <the value in oscc_progress.zip.sha256>
-   powershell -ExecutionPolicy Bypass -File ml_research\scripts\uni_run.ps1 -Raw ml_research\data\raw\kaggle_kebede\oscc_kaggle_kebede_v1.zip -StopAt "15:40"
+   powershell -ExecutionPolicy Bypass -File ml_research\scripts\uni_run.ps1 -Raw ml_research\data\raw\kaggle_kebede\oscc_kaggle_kebede_v1.zip -StopAt "15:40" -ExtraArgs "--sweep-epochs","2"
    ```
-   Add the same `-ExtraArgs "--sweep-epochs","2"` if it was in `EXTRA_ARGS` on Kaggle.
+   `-ExtraArgs "--sweep-epochs","2"` must match the notebook's `EXTRA_ARGS` (ADR-0007).
 3. **What `restore-progress` does:**
    - It refuses on a wrong SHA-256, a corrupt file, another commit, any changed config file or another dataset.
    - It moves an existing `ml_research\runs` (for example from an earlier lab visit) aside to `runs_before_restore_<time>`, never mixed in.

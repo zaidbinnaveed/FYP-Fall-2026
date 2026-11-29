@@ -6,7 +6,9 @@
 # leave open; they are team defaults (18 Nov 2026, docs/adr/0004-fyp1-baseline-protocol-defaults.md),
 # to be confirmed or changed at gate G2 (Feb 2027).
 
-protocol_version: sds-appendix-a-v1
+# FYP-I compute budget (ADR-0007, errata E19): max_epochs 20 and patience 3 instead of the SDS 50 / 7.
+# The FYP-II baseline reruns the SDS values under protocol_version sds-appendix-a-v1.
+protocol_version: sds-appendix-a-v1-e19
 
 seed: 42 # SDS: splitting, initialization and data loading
 
@@ -51,10 +53,10 @@ scheduler:
 
 training:
   batch_size: 32 # SDS (reduced uniformly for all models if memory requires; recorded)
-  max_epochs: 50 # SDS
+  max_epochs: 20 # FYP-I budget, ADR-0007 / E19 (SDS: 50)
   early_stopping:
     monitor: val_auc # SDS: validation AUC-ROC, image level
-    patience: 7 # SDS
+    patience: 3 # FYP-I budget, ADR-0007 / E19 (SDS: 7)
   amp: true # SDS / plan: mixed precision for all models (active on CUDA only)
   loss: bce_with_logits_pos_weight # SDS: class-weighted loss; pos_weight = n_neg / n_pos (train)
   deterministic: warn # full runs: deterministic algorithms where available, warn otherwise
