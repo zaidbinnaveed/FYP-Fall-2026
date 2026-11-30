@@ -342,12 +342,12 @@ def test_resume_is_refused_when_config_commit_or_dataset_changed(
     changed = tmp_path / "changed"
     shutil.copytree(config_dir, changed)
     protocol = yaml.safe_load((changed / "protocol.yaml").read_text("utf-8"))
-    protocol["training"]["early_stopping"]["patience"] = 3
+    protocol["training"]["early_stopping"]["patience"] = 5
     (changed / "protocol.yaml").write_text(yaml.safe_dump(protocol), "utf-8")
     with pytest.raises(checkpoint.ResumeRefusedError) as refused:
         run_training(MODEL, runs_dir=tmp_path / "runs", resume=True, **_kwargs(changed, data_root))
     message = str(refused.value)
-    assert "protocol.training.early_stopping.patience: 7 -> 3" in message
+    assert "protocol.training.early_stopping.patience: 3 -> 5" in message
     assert "move the folder" in message
 
     real = runner.git_state
