@@ -27,8 +27,8 @@ Status of every deliverable: [`docs/FYP1_DELIVERABLES.md`](docs/FYP1_DELIVERABLE
 | Image dataset (cleaned, deduplicated, leak-free split) | [`docs/datasheet.md`](docs/datasheet.md), ADR-0003/0005 in [`docs/adr/`](docs/adr/) | done (1,179 images, 829 / 174 / 176) |
 | Tabular dataset | [`docs/results/TABULAR_DATA_DICTIONARY.md`](docs/results/TABULAR_DATA_DICTIONARY.md), ADR-0006 | done |
 | Tabular classifiers (logistic regression, random forest, gradient boosting) | [`docs/results/TABULAR_RESULTS.md`](docs/results/TABULAR_RESULTS.md) | done |
-| CNN (ResNet50, EfficientNet-B0, DenseNet121) and ViT-B/16 | pipeline in `ml_research/`, run guide [`docs/UNI_RUNBOOK.md`](docs/UNI_RUNBOOK.md) | code done; **results pending the university GPU run** |
-| Model selection and results package | `oscc-ml report` → `docs/results/MODEL_SELECTION.md`, `FYP1_RESULTS_TEMPLATE.md` | framework done; filled for the tabular models; CNN/ViT rows "not yet run" |
+| CNN (ResNet50, EfficientNet-B0, DenseNet121) and ViT-B/16 | [`docs/results/baseline_fyp1.md`](docs/results/baseline_fyp1.md), run record [`docs/results/FYP1_RUN_RECORD.md`](docs/results/FYP1_RUN_RECORD.md), checks [`docs/results/RESULTS_SANITY_CHECKS.md`](docs/results/RESULTS_SANITY_CHECKS.md) | done (Kaggle T4, seed 42) |
+| Model selection and results package | `oscc-ml report` → `docs/results/MODEL_SELECTION.md`, `FYP1_RESULTS_TEMPLATE.md` | done; all 7 models (selected under the SDS rule: ViT-B/16, one seed) |
 | Working mock UI | [`docs/UI_DEMO.md`](docs/UI_DEMO.md), `frontend/` | done (demo data) |
 | Tabular vs computer vision (concept) | [`docs/TABULAR_VS_CV_EXPLAINER.md`](docs/TABULAR_VS_CV_EXPLAINER.md) | done |
 | Data defence for the viva | [`docs/DATA_DOSSIER.md`](docs/DATA_DOSSIER.md) | done |
