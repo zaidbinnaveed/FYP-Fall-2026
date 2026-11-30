@@ -140,6 +140,8 @@ def console_event(event: int) -> bool:
 
 
 def _install_console_handler() -> Callable[[], None]:
+    if sys.platform != "win32":  # narrows the platform for mypy on Linux
+        raise OSError("console control handlers exist only on Windows")
     import ctypes
     from ctypes import wintypes
 

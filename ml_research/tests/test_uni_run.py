@@ -111,7 +111,7 @@ def test_failed_prepare_stops_dependent_steps(tmp_path: Path, setup: PipelineOpt
 
 def test_only_one_uni_run_at_a_time(tmp_path: Path) -> None:
     lock = tmp_path / LOCK_NAME
-    with single_instance(lock), pytest.raises(AlreadyRunningError), single_instance(lock):
+    with single_instance(lock), pytest.raises(AlreadyRunningError), single_instance(lock, 0.5):
         pass
     with single_instance(lock):  # released after the first holder exits
         pass

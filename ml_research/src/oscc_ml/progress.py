@@ -83,8 +83,8 @@ def _files_to_pack(runs_dir: Path) -> list[Path]:
         rel = path.relative_to(runs_dir)
         if not path.is_file() or rel.parts[0] == EXPORT_DIR_NAME:
             continue
-        if path.name.endswith(".tmp") or path.name in _SKIP_NAMES:
-            continue
+        if path.name.endswith(".tmp") or path.name in _SKIP_NAMES or ".staging" in rel.parts:
+            continue  # only committed checkpoint state travels
         files.append(path)
     return files
 

@@ -35,7 +35,12 @@ TORCH_FAMILY = re.compile(r"^(torch|torchvision|triton|pytorch-triton|nvidia-[a-
 INDEX = "https://download.pytorch.org/whl/{tag}"
 # CUDA builds published on download.pytorch.org for each locked torch version (checked when the
 # lock was updated; update this table together with uv.lock).
-CUDA_TAGS = {"2.15.0": ["cu132", "cu134"]}
+CUDA_TAGS = {"2.15.0": ["cu132", "cu134"], "2.14.1": ["cu126", "cu130"]}
+# Older (torch, torchvision) pairs tried in order when the driver is too old for every CUDA build
+# of the locked torch (e.g. Kaggle T4, driver CUDA 13.0). Wheels for Python 3.11 on Linux x86_64
+# and Windows verified on download.pytorch.org on 2026-11-30. The protocol does not depend on the
+# torch version; every run records the version actually used.
+FALLBACK_BUILDS = [("2.14.1", "0.29.1")]
 
 
 def driver_cuda_version() -> tuple[int, int] | None:
@@ -134,6 +139,19 @@ def main() -> int:
             )
             return 1
         tag = pick_cuda_tag(str(torch_version), driver)
+        if tag is None and not (args.torch_version or args.torchvision_version):
+            for old_torch, old_vision in FALLBACK_BUILDS:
+                tag = pick_cuda_tag(old_torch, driver)
+                if tag is not None:
+                    print(
+                        f"WARNING: the driver (CUDA {driver[0]}.{driver[1]}) is too old for the "
+                        f"locked torch {torch_version}; using the newest compatible build "
+                        f"torch {old_torch} / torchvision {old_vision} ({tag}). Same protocol; "
+                        "the version is recorded in every run.",
+                        flush=True,
+                    )
+                    torch_version, vision_version = old_torch, old_vision
+                    break
         if tag is None:
             available = ", ".join(CUDA_TAGS.get(str(torch_version), [])) or "none listed"
             print(
