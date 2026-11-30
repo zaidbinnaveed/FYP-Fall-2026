@@ -68,7 +68,7 @@ def test_run_info_records_provenance(two_runs: tuple[Path, Path, float]) -> None
     assert info["dataset_version"] == "synthetic-smoke"
     assert info["git_commit"]
     assert "git_dirty" in info
-    assert info["protocol_version"] == "sds-appendix-a-v1"
+    assert info["protocol_version"] == "sds-appendix-a-v1-e19"
 
 
 def test_environment_records_versions_and_gpu(two_runs: tuple[Path, Path, float]) -> None:

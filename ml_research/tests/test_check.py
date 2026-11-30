@@ -95,3 +95,14 @@ def test_cuda_table_covers_the_locked_torch() -> None:
     match = re.search(r'name = "torch"\nversion = "([^"]+)"', lock)
     assert match is not None
     assert match.group(1) in _installer().CUDA_TAGS, "update CUDA_TAGS when torch is upgraded"
+
+
+def test_old_driver_falls_back_to_a_compatible_build() -> None:
+    """Kaggle T4 (driver CUDA 13.0): no 2.15.0 build -> the 2.14.1 cu130 fallback is usable."""
+    installer = _installer()
+    assert installer.pick_cuda_tag("2.15.0", (13, 0)) is None
+    old_torch, old_vision = installer.FALLBACK_BUILDS[0]
+    assert (old_torch, old_vision) == ("2.14.1", "0.29.1")
+    assert installer.pick_cuda_tag(old_torch, (13, 0)) == "cu130"
+    assert installer.pick_cuda_tag(old_torch, (12, 8)) == "cu126"
+    assert installer.pick_cuda_tag(old_torch, (12, 4)) is None

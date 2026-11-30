@@ -73,27 +73,41 @@ class PipelineOptions:
     save_progress_every_minutes: float = 20.0
 
 
+def _try_lock(handle: IO[str]) -> None:
+    if sys.platform == "win32":
+        import msvcrt
+
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
 @contextlib.contextmanager
-def single_instance(lock_path: Path) -> Iterator[None]:
-    """Exclusive OS lock on ``lock_path`` (msvcrt on Windows, fcntl elsewhere)."""
+def single_instance(lock_path: Path, wait_seconds: float = 60.0) -> Iterator[None]:
+    """Exclusive OS lock on ``lock_path`` (msvcrt on Windows, fcntl elsewhere).
+
+    After a crash or hard kill on Linux, the dead run's DataLoader worker processes (forked, so
+    they share the lock) can hold it for a few seconds until they notice their parent is gone;
+    the lock is therefore retried for up to ``wait_seconds`` before giving up."""
     lock_path.parent.mkdir(parents=True, exist_ok=True)
     handle: IO[str] = lock_path.open("a+")
     try:
-        try:
-            if sys.platform == "win32":
-                import msvcrt
-
-                handle.seek(0)
-                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-
-                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError as exc:
-            raise AlreadyRunningError(
-                f"another uni-run is already running (lock {lock_path}); wait for it to finish "
-                "or stop it before starting a new one"
-            ) from exc
+        deadline = time.monotonic() + wait_seconds
+        while True:
+            try:
+                _try_lock(handle)
+                break
+            except OSError as exc:
+                if time.monotonic() >= deadline:
+                    raise AlreadyRunningError(
+                        f"another uni-run is already running (lock {lock_path}); wait for it to "
+                        "finish or stop it before starting a new one"
+                    ) from exc
+                print("waiting for a previous uni-run to release its lock ...", flush=True)
+                time.sleep(2)
         handle.seek(0)
         handle.truncate()
         handle.write(f"pid {os.getpid()} started {iso(utc_now())}\n")

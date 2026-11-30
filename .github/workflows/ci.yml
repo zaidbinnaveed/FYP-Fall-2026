@@ -5,13 +5,20 @@ on:
     branches: ["phase/**"]
   pull_request:
     branches: [main]
+    # `edited` too, so CI runs when a PR's base branch changes (e.g. a stacked PR retargeted to
+    # main); edits of only the title or body are skipped by the job conditions below.
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # One group per PR (pull_request) or per branch (push): a new run cancels only older runs of the
+  # same PR/branch. A title/body-only edit gets a group of its own, so it never cancels a real run.
+  group: >-
+    ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}${{
+    (github.event.action == 'edited' && !github.event.changes.base) && format('-edit-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 env:
@@ -21,6 +28,7 @@ env:
 jobs:
   changes:
     name: Detect changed areas
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-24.04
     outputs:
       api: ${{ steps.filter.outputs.api }}
@@ -236,7 +244,7 @@ jobs:
           grep -q "synthetic" "$LOG"
           grep -q "carry both labels" "$LOG"  # ADR-0003: conflicting pairs excluded, the run goes on
           bash ml_research/scripts/uni_run.sh "$RUNNER_TEMP/test.zip" "${ARGS[@]}" || true
-          grep -q "^Resuming: completed work is kept" "$LOG"
+          grep -q "Resuming: completed work is kept" "$LOG"
           grep -Eq "prepare +SKIPPED" "$LOG" && grep -Eq "sweep +SKIPPED" "$LOG"
       - name: uni_run.sh killed mid-sweep and mid-training, then the same command (results must be byte-identical)
         if: runner.os == 'Linux'
@@ -259,7 +267,7 @@ jobs:
           kill_when "$R/*_densenet121_42/train_log.csv"                # mid-training
           bash ml_research/scripts/uni_run.sh "$RUNNER_TEMP/test.zip" "${ARGS[@]}" || true  # report refuses synthetic
           LOG="$R/uni_run.log"
-          grep -q "^Resuming: completed work is kept" "$LOG"
+          grep -q "Resuming: completed work is kept" "$LOG"
           for line in "prepare +SKIPPED" "sweep +SKIPPED" "train-all +DONE" "evaluate +DONE" "pack-results +DONE"; do
             grep -Eq "$line" "$LOG" || { echo "missing in summary: $line"; exit 1; }
           done
@@ -286,7 +294,7 @@ jobs:
           & .\ml_research\scripts\uni_run.ps1 -Raw $zip -Foreground -ExtraArgs $extra
           if (-not (Select-String -Path $log -Pattern "prepare +SKIPPED" -Quiet)) { Write-Host "prepare was not skipped"; exit 1 }
           if (-not (Select-String -Path $log -Pattern "sweep +SKIPPED" -Quiet)) { Write-Host "sweep was not skipped"; exit 1 }
-          if (-not (Select-String -Path $log -Pattern "^Resuming: completed work is kept" -Quiet)) { Write-Host "no Resuming summary"; exit 1 }
+          if (-not (Select-String -Path $log -Pattern "Resuming: completed work is kept" -Quiet)) { Write-Host "no Resuming summary"; exit 1 }
           exit 0
       - name: uni_run.ps1 killed mid-sweep and mid-training, then the same command (results must be byte-identical)
         if: runner.os == 'Windows'
@@ -313,7 +321,7 @@ jobs:
           Stop-When (Join-Path $runs "*_densenet121_42\train_log.csv")
           & .\ml_research\scripts\uni_run.ps1 -Raw $zip -Foreground -ExtraArgs $extra
           $log = Join-Path $runs "uni_run.log"
-          if (-not (Select-String -Path $log -Pattern "^Resuming: completed work is kept" -Quiet)) { Write-Host "no Resuming summary"; exit 1 }
+          if (-not (Select-String -Path $log -Pattern "Resuming: completed work is kept" -Quiet)) { Write-Host "no Resuming summary"; exit 1 }
           foreach ($line in @("prepare +SKIPPED", "sweep +SKIPPED", "train-all +DONE", "evaluate +DONE", "pack-results +DONE")) {
             if (-not (Select-String -Path $log -Pattern $line -Quiet)) { Write-Host "missing in summary: $line"; exit 1 }
           }
@@ -343,6 +351,7 @@ jobs:
 
   secrets:
     name: Secret scan (gitleaks)
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -362,7 +371,7 @@ jobs:
 
   compose:
     name: Dev stack - all services healthy
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && (github.event.action != 'edited' || github.event.changes.base)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

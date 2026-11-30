@@ -28,6 +28,7 @@ Date shown: ____________  Outcome / notes: _____________________________________
 | 9 | **PyTorch only** (proposal/SRS: "TensorFlow/Keras and PyTorch") | One framework keeps one data loader, augmentation, optimizer and AMP setup for an identical protocol | Plan §4.1; CLAUDE.md §4; audit §3 item 1 | ☐ | ☐ |
 | 10 | **Multi-OSCC external set deferred to FYP-II** | 34.6 GB single archive; not needed for the FYP-I baselines | Errata E11; datasheet "Multi-OSCC"; audit M6 | ☐ | ☐ |
 | 11 | **FYP-I scope change**: tabular dataset + classical classifiers added (proposed FR-7.11), working mock UI moved into FYP-I, LLM/chatbot on hold | Supervisor's FYP-I requirements (recorded verbatim) | [`../SCOPE_CHANGE_FYP1.md`](../SCOPE_CHANGE_FYP1.md); errata E16–E18 | ☐ | ☐ |
+| 12 | **ADR-0007 / errata E19: FYP-I compute budget**: max 20 epochs (SDS 50), early-stopping patience 3 (SDS 7), 2-epoch LR sweep (ADR-0004: 5); protocol version `sds-appendix-a-v1-e19` | Lab GPU time before the 6 Dec 2026 evaluation (about 1 h per sweep trial on the first visit); the full SDS budget is rerun in FYP-II | [`../adr/0007-fyp1-compute-budget-e19.md`](../adr/0007-fyp1-compute-budget-e19.md); errata E19 | ☐ | ☐ |
 
 Supervisor: ______________________  Signature: ______________  Date: ____________
 

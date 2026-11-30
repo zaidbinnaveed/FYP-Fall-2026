@@ -8,15 +8,19 @@ Files in ``<run>/checkpoints/``:
                        fingerprint of an uninterrupted run is unchanged)
     last.prev.pt(.json)  the previous last.pt; exists only while a new one is being committed
     best.pt.pending    a new best checkpoint, staged until the matching last.pt is committed
-    *.tmp              a write in progress; never read
+    .staging/<name>    a write in progress, under its final file name; never read
 
 Commit order for epoch N (every step survives a hard power-off):
 
-1. ``best.pt.pending`` (only if epoch N improved): written to a temp file, flushed to disk,
-   read back and checked, then renamed. ``last.pt`` records its SHA-256.
-2. ``last.pt.tmp``: written, flushed, read back and checked (SHA-256 + ``torch.load``).
-3. ``last.pt`` -> ``last.prev.pt``; new record written; ``last.pt.tmp`` -> ``last.pt``.
+1. ``best.pt.pending`` (only if epoch N improved): written as ``.staging/best.pt``, flushed to
+   disk, read back and checked, then renamed. ``last.pt`` records its SHA-256.
+2. ``.staging/last.pt``: written, flushed, read back and checked (SHA-256 + ``torch.load``).
+3. ``last.pt`` -> ``last.prev.pt``; new record written; ``.staging/last.pt`` -> ``last.pt``.
 4. ``last.prev.pt`` deleted; ``best.pt.pending`` -> ``best.pt``.
+
+Files are written under their final names because ``torch.save`` names the records inside the
+file after the file name: ``best.pt`` written this way is byte-identical to the format-1
+``best.pt`` (the fingerprint of an uninterrupted run is unchanged).
 
 Loading tries ``last.pt`` and then ``last.prev.pt``; a file whose SHA-256 does not match its record
 or that cannot be read is rejected with a clear log line. ``best.pt`` is then reconciled with the
@@ -230,11 +234,15 @@ def _fsync_dir(folder: Path) -> None:
         os.close(fd)
 
 
+STAGING = ".staging"
+
+
 def _write_verified(obj: dict[str, Any], tmp: Path, check: Callable[[dict[str, Any]], bool]) -> str:
-    """torch.save to ``tmp``, flush to disk, read back and check. Returns the SHA-256."""
-    with tmp.open("wb") as handle:
-        torch.save(obj, handle)
-        handle.flush()
+    """torch.save to ``tmp`` (a path, so the records inside are named after its stem), flush
+    it to disk, read it back and check it. Returns the SHA-256."""
+    tmp.parent.mkdir(exist_ok=True)
+    torch.save(obj, str(tmp))
+    with tmp.open("rb+") as handle:
         os.fsync(handle.fileno())
     sha = sha256_file(tmp)
     try:
@@ -250,7 +258,7 @@ def _write_verified(obj: dict[str, Any], tmp: Path, check: Callable[[dict[str, A
 
 def stage_best(ckpt_dir: Path, payload: dict[str, Any]) -> str:
     """Write the new best checkpoint as ``best.pt.pending``; return its SHA-256."""
-    tmp = ckpt_dir / (BEST_PENDING + ".tmp")
+    tmp = ckpt_dir / STAGING / BEST
     sha = _write_verified(payload, tmp, lambda x: x.get("epoch") == payload["epoch"])
     os.replace(tmp, ckpt_dir / BEST_PENDING)
     _fsync_dir(ckpt_dir)
@@ -261,7 +269,7 @@ def stage_best(ckpt_dir: Path, payload: dict[str, Any]) -> str:
 def commit_last(ckpt_dir: Path, state: dict[str, Any], prov: dict[str, Any]) -> dict[str, Any]:
     """Atomically replace ``last.pt`` with ``state``; keeps the previous one until verified."""
     last, prev = ckpt_dir / LAST, ckpt_dir / LAST_PREV
-    tmp = ckpt_dir / (LAST + ".tmp")
+    tmp = ckpt_dir / STAGING / LAST
     sha = _write_verified(state, tmp, lambda x: x.get("epoch") == state["epoch"])
     record = {
         "sha256": sha,
@@ -291,6 +299,7 @@ def commit_last(ckpt_dir: Path, state: dict[str, Any], prov: dict[str, Any]) -> 
     if pending.is_file() and state["best_sha256"] == sha256_file(pending):
         os.replace(pending, ckpt_dir / BEST)
         _fsync_dir(ckpt_dir)
+    _remove_staging(ckpt_dir)
     fault_point("best:promoted")
     return record
 
@@ -338,8 +347,14 @@ def _try_load(path: Path) -> tuple[dict[str, Any] | None, str | None]:
 
 
 def clear_temporary(ckpt_dir: Path) -> None:
-    for tmp in ckpt_dir.glob("*.tmp"):
+    for tmp in [*ckpt_dir.glob("*.tmp"), *(ckpt_dir / STAGING).glob("*")]:
         tmp.unlink(missing_ok=True)
+    _remove_staging(ckpt_dir)
+
+
+def _remove_staging(ckpt_dir: Path) -> None:
+    with contextlib.suppress(FileNotFoundError, OSError):
+        (ckpt_dir / STAGING).rmdir()  # only when empty
 
 
 def load_last(ckpt_dir: Path, run_name: str) -> tuple[dict[str, Any] | None, list[str]]:
@@ -399,6 +414,7 @@ def reconcile_best(ckpt_dir: Path, expected_sha: str | None) -> str | None:
 
 def reset(ckpt_dir: Path) -> None:
     """Delete every checkpoint file (restart from epoch 1)."""
+    clear_temporary(ckpt_dir)
     for path in ckpt_dir.glob("*"):
         if path.is_file():
             path.unlink()

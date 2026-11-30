@@ -37,6 +37,9 @@ def main() -> int:
     parser.add_argument("--sweep-epochs", type=int, default=2)
     parser.add_argument("--epochs", type=int, default=2)
     parser.add_argument("--kill", default=None)
+    parser.add_argument(
+        "--single", action="store_true", help="one training run of --models[0] (no sweep)"
+    )
     args = parser.parse_args()
 
     from oscc_ml.eval.evaluate import evaluate_all
@@ -74,6 +77,22 @@ def main() -> int:
         checkpoint.fault_hook = hook
 
     common = {"device": "cpu", "config_dir": args.configs, "pretrained": False}
+    if args.single:
+        from oscc_ml.train.runner import run_training
+
+        run_training(
+            args.models[0],
+            smoke=False,
+            runs_dir=args.runs,
+            data_root=args.data,
+            purpose="train",
+            lr=1e-4,
+            lr_source="test",
+            epochs=args.epochs,
+            resume=True,
+            **common,
+        )
+        return 0
     models = tuple(args.models)
     run_sweep(args.data, args.runs, epochs=args.sweep_epochs, models=models, **common)
     result = train_all(
