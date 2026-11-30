@@ -402,7 +402,8 @@ def test_restore_refuses_wrong_sha_corruption_config_and_commit(
     changed = tmp_path / "changed"
     shutil.copytree(config_dir, changed)
     protocol = yaml.safe_load((changed / "protocol.yaml").read_text("utf-8"))
-    protocol["training"]["early_stopping"]["patience"] = 3
+    # any change counts; +1 so the edit never equals the committed value (E19 set 3)
+    protocol["training"]["early_stopping"]["patience"] += 1
     (changed / "protocol.yaml").write_text(yaml.safe_dump(protocol), "utf-8")
     with pytest.raises(ProgressRefusedError, match=r"protocol.yaml differs"):
         restore_progress(archive, target, directory=changed)
