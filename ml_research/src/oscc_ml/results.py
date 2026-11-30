@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from oscc_ml.paths import EXPORT_DIR_NAME, REPORT_DIR_NAME, SWEEP_DIR_NAME
+from oscc_ml.paths import EXPORT_DIR_NAME, REPORT_DIR_NAME, SUPERSEDED_DIR_NAME, SWEEP_DIR_NAME
 from oscc_ml.utils.gitinfo import git_state
 from oscc_ml.utils.io import iso, read_json, utc_now
 
@@ -61,11 +61,17 @@ def _run_dirs(root: Path) -> list[Path]:
 
 def small_files(runs_dir: Path) -> list[Path]:
     files: list[Path] = []
-    for run_dir in _run_dirs(runs_dir) + _run_dirs(runs_dir / SWEEP_DIR_NAME):
+    run_dirs = _run_dirs(runs_dir) + _run_dirs(runs_dir / SWEEP_DIR_NAME)
+    # Runs set aside on resume (written before checkpoint format 2): logs kept as evidence.
+    run_dirs += _run_dirs(runs_dir / SUPERSEDED_DIR_NAME)
+    run_dirs += _run_dirs(runs_dir / SWEEP_DIR_NAME / SUPERSEDED_DIR_NAME)
+    for run_dir in run_dirs:
         files += [
             p
             for p in sorted(run_dir.rglob("*"))
-            if p.is_file() and "checkpoints" not in p.relative_to(run_dir).parts
+            if p.is_file()
+            and "checkpoints" not in p.relative_to(run_dir).parts
+            and not p.name.endswith(".tmp")
         ]
     for extra in (
         runs_dir / SWEEP_DIR_NAME / "chosen_lr.json",
@@ -127,7 +133,7 @@ def checkpoint_files(runs_dir: Path) -> list[Path]:
     for run_dir in _run_dirs(runs_dir):
         info = read_json(run_dir / "run_info.json")
         best = run_dir / "checkpoints" / "best.pt"
-        if info.get("purpose") == "train" and best.is_file():
+        if info.get("purpose") == "train" and info.get("status") == "completed" and best.is_file():
             files.append(best)
     return files
 
