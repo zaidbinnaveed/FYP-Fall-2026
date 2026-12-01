@@ -2,11 +2,11 @@
 
 Plan R1 step 9 (SRS user-documentation item). Precedence: SDS > SRS > Proposal.
 
-> **Status (29 Nov 2026).** The training run has not happened yet. This datasheet uses two clearly marked sources:
+> **Status (30 Nov 2026).** The FYP-I training run happened on Kaggle on 30 Nov 2026 (`docs/results/FYP1_RUN_RECORD.md`): its `prepare` reproduced the dry-run manifest identity (1,179 images, 829/174/176). It ran from `main` at `3f19f565`, before this datasheet's audit code was merged, so its results package carries no full-data audit; the numbers below still come from two clearly marked sources:
 > - **Dry run (full dataset, manifest only, 22 Nov 2026, ADR-0005 thresholds).** `oscc-ml prepare --manifest-only` on the complete Kaggle copy, identical for the extracted folder and for `oscc_kaggle_kebede_v1.zip`, and reproduced independently by `ml_research/scripts/audit/verify_dataset_independent.py` (46/46 checks, two byte-identical runs). It covers hashing, deduplication, label-conflict exclusion, grouping, the split and the leakage test, but no patches. Evidence: ADR-0003 and ADR-0005.
 > - **SAMPLE ONLY.** The generated audit of the 60-image development sample, `docs/results/dataset_audit.md`.
 >
-> After the university run, regenerate the audit with `oscc-ml audit --prepared runs/dataset/oscc-unified-v1` (after `import-results`), then replace the marked numbers here with the audit's.
+> To replace them, re-run `prepare` on the full data with the audit code merged, then regenerate the audit with `oscc-ml audit --prepared runs/dataset/oscc-unified-v1` (after `import-results`), then replace the marked numbers here with the audit's.
 
 ## 1. Purpose
 
