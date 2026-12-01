@@ -39,6 +39,14 @@ def he_like(seed: int, label: int = 1, size: tuple[int, int] = (672, 448)) -> ND
     return np.concatenate(rows, axis=0)
 
 
+@pytest.fixture(autouse=True)
+def _isolated_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests build their own Settings; a developer's MODEL_* variables must not leak in
+    (test_real_checkpoints reads them at import time)."""
+    for name in Settings.model_fields:
+        monkeypatch.delenv(name.upper(), raising=False)
+
+
 @pytest.fixture(scope="session")
 def he_profile_path(tmp_path_factory: pytest.TempPathFactory) -> Path:
     path = tmp_path_factory.mktemp("profile") / "he_profile.json"
