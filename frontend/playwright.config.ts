@@ -33,12 +33,17 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: /screenshots\.spec\.ts/,
+      testIgnore: /(screenshots|submission)\.spec\.ts/,
       use: { ...browser },
     },
     {
       name: 'screenshots',
       testMatch: /screenshots\.spec\.ts/,
+      use: { ...browser },
+    },
+    {
+      name: 'submission',
+      testMatch: /submission\.spec\.ts/,
       use: { ...browser },
     },
   ],
