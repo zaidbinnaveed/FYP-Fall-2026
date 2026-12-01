@@ -50,6 +50,9 @@ jobs:
             inference:
               - *shared
               - 'inference/**'
+              - 'ml_research/src/**'
+              - 'ml_research/configs/**'
+              - 'ml_research/pyproject.toml'
             frontend:
               - *shared
               - 'frontend/**'
