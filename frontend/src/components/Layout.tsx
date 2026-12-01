@@ -1,10 +1,10 @@
 import {
   ChartColumn,
+  FlaskConical,
   Check,
   Hospital,
   LogOut,
   Menu,
-  MessageCircle,
   Microscope,
   Pill,
   ScanSearch,
@@ -15,16 +15,16 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
-import { useDemoAuth } from '../auth/context';
+import { useAuth } from '../auth/context';
 import { flowSteps, isFlowPath, navItems, paths } from '../navigation';
 import { strings } from '../strings';
 
 const NAV_ICONS: Record<string, LucideIcon> = {
-  [paths.upload]: Upload,
-  [paths.compare]: ScanSearch,
+  [paths.screening]: Upload,
+  [paths.research]: ScanSearch,
   [paths.hospitals]: Hospital,
   [paths.treatment]: Pill,
-  [paths.support]: MessageCircle,
+  [paths.fyp2]: FlaskConical,
   [paths.admin]: ChartColumn,
 };
 
@@ -64,7 +64,7 @@ function initials(name: string): string {
 }
 
 function Account() {
-  const { user, signOut } = useDemoAuth();
+  const { user, signOut } = useAuth();
   if (!user) {
     return (
       <div className="account">
@@ -80,10 +80,10 @@ function Account() {
   return (
     <div className="account">
       <span className="avatar" aria-hidden="true">
-        {initials(user.name)}
+        {initials(user.full_name)}
       </span>
-      <span className="account-name">{strings.signedInAs(user.name)}</span>
-      <button type="button" className="btn btn--ghost btn--sm" onClick={signOut}>
+      <span className="account-name">{strings.signedInAs(user.full_name)}</span>
+      <button type="button" className="btn btn--ghost btn--sm" onClick={() => void signOut()}>
         <LogOut aria-hidden="true" size={16} />
         {strings.logOut}
       </button>

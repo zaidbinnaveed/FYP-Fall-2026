@@ -19,10 +19,13 @@ export const strings = {
 
   // Navigation and flow steps
   nav: {
+    screening: 'Screening',
+    research: 'Research results',
+    fyp2: 'FYP-II preview',
     home: 'Home',
     upload: 'Upload',
     result: 'Result',
-    hospitals: 'Hospitals',
+    hospitals: 'Find care',
     support: 'Support',
     compare: 'Compare models',
     treatment: 'Treatment & reminders',
@@ -123,6 +126,9 @@ export const strings = {
 
   // Compare (UC-SCR-03)
   compareHeading: 'Compare models',
+  researchHeading: 'Research results',
+  researchIntro:
+    'Test-set results of the four image models (CNN and Vision Transformer) and three tabular models, each with a 95% confidence interval. Numbers come from the saved run folders when the report is synced.',
   compareIntro:
     'CNN, Vision Transformer and tabular models side by side. Predictions for a sample case are always sample data; benchmark metrics come from the research report when it is available.',
   compareCaseLabel: 'Sample case',
@@ -218,9 +224,9 @@ export const strings = {
 
   // Support / chatbot placeholder (UC-CHT-01)
   supportHeading: 'Support',
-  chatbotHeading: 'Patient-support chatbot — coming soon',
+  chatbotHeading: 'Patient-support assistant',
   chatbotBody:
-    'The chatbot is not available yet (work on it is on hold). There is no message box, so nothing can be sent.',
+    'The assistant lives behind the button in the bottom-right corner of every page. It guides you through the site and explains results in plain language.',
   chatbotHelp:
     'If you are worried about a symptom or a result, please speak to a doctor or visit a hospital.',
   treatmentLink: 'Treatment plan and reminders',
@@ -310,10 +316,158 @@ export const strings = {
   adherencePercent: (pct: number) => `${pct}% taken`,
 
   // Support
-  chatbotStatus: 'Status: on hold for FYP-I (errata E18), pending the supervisor’s confirmation.',
+  chatbotStatus:
+    'Guarded: it never gives a diagnosis, a dose or advice to change medication, and images are never sent to it. Added for FYP-I by the team on 1 Dec 2026 (errata E18), pending the supervisor’s confirmation.',
+  openAssistant: 'Open the assistant',
   supportNowHeading: 'What you can do now',
   supportHospitalsText: 'See the nearest hospitals (fictional in the demo).',
   supportTreatmentText: 'Keep track of the medicines on your prescription.',
+
+  auth: {
+    loginLead: 'Welcome back. Log in to keep your screenings and reminders together.',
+    registerLead: 'Create an account with your email and a password you have not used elsewhere.',
+    confirmPasswordLabel: 'Confirm password',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    passwordRule: 'At least 10 characters, with letters and numbers.',
+    passwordsDiffer: 'The two passwords do not match.',
+    passwordWeak: 'Use at least 10 characters with letters and numbers.',
+    nameRequired: 'Enter your name.',
+    emailInvalid: 'Enter a valid email address.',
+    strengthLabel: 'Password strength',
+    strength: ['Too short', 'Weak', 'Fair', 'Good', 'Strong'] as const,
+    forgotLink: 'Forgot password?',
+    forgotHeading: 'Reset your password',
+    forgotLead: 'Enter your account email and we will create a reset link.',
+    forgotSubmit: 'Create reset link',
+    forgotDone:
+      'If an account exists for that email, a reset link has been created. In this demo the link is printed in the API server console; sending it by email comes in FYP-II.',
+    resetHeading: 'Choose a new password',
+    resetSubmit: 'Save new password',
+    resetDone: 'Your password has been changed. You can now log in.',
+    resetMissingToken: 'This reset link is incomplete. Request a new one.',
+    verifyHeading: 'Verify your email',
+    verifyWorking: 'Checking your link…',
+    verifyDone: 'Your email is verified. You can now log in.',
+    registeredHeading: 'Check your verification link',
+    registered:
+      'Your account has been created. In this demo the verification link is printed in the API server console; sending it by email comes in FYP-II. Open the link, then log in.',
+    resend: 'Create a new verification link',
+    resendDone: 'A new verification link has been created in the API server console.',
+    or: 'or',
+    googleNotConfigured: 'Google sign-in is not configured on this server.',
+    googleLoading: 'Loading Google sign-in…',
+    emailFyp2: 'Email delivery: FYP-II',
+    errors: {
+      INVALID_CREDENTIALS: 'The email or password is not correct.',
+      ACCOUNT_LOCKED: 'Too many failed attempts. The account is locked until',
+      ACCOUNT_PENDING_VERIFICATION: 'Verify your email before logging in.',
+      ACCOUNT_PENDING_APPROVAL: 'This account is waiting for administrator approval.',
+      ACCOUNT_DEACTIVATED: 'This account has been deactivated.',
+      EMAIL_EXISTS: 'An account with this email already exists. Try logging in.',
+      TOKEN_INVALID: 'This link is invalid or has expired. Request a new one.',
+      GOOGLE_NOT_CONFIGURED: 'Google sign-in is not configured on this server.',
+      GOOGLE_TOKEN_INVALID: 'Google sign-in did not succeed. Please try again.',
+      NETWORK_ERROR: 'The server could not be reached. Is the API running?',
+      fallback: 'Something went wrong. Please try again.',
+    } as Record<string, string>,
+  },
+
+  assistant: {
+    open: 'Ask the assistant',
+    close: 'Close assistant',
+    title: 'OSCC assistant',
+    subtitle: 'Guides you through the site and explains results in plain language.',
+    inputLabel: 'Your message',
+    placeholder: 'Ask about the site, the models or your result…',
+    send: 'Send',
+    thinking: 'Thinking…',
+    intro:
+      'Hello. I can show you around this research prototype, explain how the models were tested, and explain a screening result in plain language. I never give a diagnosis or medical advice.',
+    quick: ['What can I do on this site?', 'How good are the models?', 'What are the limitations?'],
+    explainResult: 'Explain my screening result',
+    explainPrompt:
+      'Please explain my screening result in plain language: what the outcome band means, what τ and the margin mean, how well this model did on the test set, and the limitations.',
+    rateLimited: (s: number) =>
+      `You are sending messages quickly. Please wait ${s} s and try again.`,
+    failed: 'The assistant could not answer just now. Please try again.',
+    imagesNever: 'Images are never sent to the assistant.',
+    helplines: 'Support you can contact',
+  },
+
+  location: {
+    heading: 'Find care near you',
+    lead: 'Share your approximate location to open oncology hospitals near you in Google Maps.',
+    consentHeading: 'Your location',
+    consentText:
+      'Your browser will ask for permission. Only coordinates rounded to 2 decimal places (about 1 km) are used, and they are not sent to our server — they go to Google Maps only when you open the link.',
+    useLocation: 'Use my location',
+    locating: 'Getting your location…',
+    coords: (lat: string, lng: string) => `Approximate location: ${lat}, ${lng}`,
+    openMaps: 'Open nearby cancer hospitals in Google Maps',
+    opensNewTab: '(opens in a new tab)',
+    cityLabel: 'Or search near a city or area',
+    cityPlaceholder: 'e.g. Karachi',
+    citySubmit: 'Search in Google Maps',
+    denied: 'Location permission was denied. You can search by city instead.',
+    unavailable: 'Your location is not available right now. You can search by city instead.',
+    timeout: 'Getting your location took too long. Try again or search by city.',
+    unsupported: 'This browser cannot share a location. You can search by city instead.',
+    fyp2Heading: 'Nearest-hospital ranking via the Google Maps Places API',
+    fyp2Text:
+      'Ranking hospitals by distance and facility type inside this app needs the Places API and a verified hospital list. It arrives in FYP-II.',
+    disclaimer:
+      'Hospital information comes from Google Maps, not from this project. Call ahead to confirm services and opening hours.',
+  },
+
+  fyp2: 'Coming in FYP-II',
+
+  screening: {
+    heading: 'Screen an H&E image',
+    lead: 'Upload an oral histopathology image. Our trained model checks that it looks like an H&E slide, scores it patch by patch and shows where it looked.',
+    loginNeeded: 'Log in or create an account to run the model. Screenings belong to your account.',
+    modelHeading: 'Model',
+    modelDefault: 'Selected by the project rule (highest test AUC)',
+    modelFast: 'Faster on a laptop CPU',
+    testAuc: 'Test AUC-ROC',
+    cpuPerPatch: (ms: string) => `${ms} ms per 224 px patch on the evaluation CPU`,
+    modelsUnavailable: 'The model list could not be loaded. Is the inference service running?',
+    submit: 'Run the model',
+    another: 'Screen another image',
+    steps: [
+      'Uploaded',
+      'Checking the H&E colour profile',
+      'Scoring image patches',
+      'Building the explanation map',
+    ],
+    working: 'The model is working. A ViT on a laptop CPU can take about half a minute.',
+    resultHeading: 'Result',
+    modelUsed: 'Model',
+    inferenceTime: 'Inference time',
+    seconds: (ms: number) => `${(ms / 1000).toFixed(1)} s`,
+    patches: 'Patches scored',
+    heCheck: 'H&E colour check',
+    hePassed: 'Passed',
+    explanationHeading: 'Explanation map',
+    explanationGradcam: 'Grad-CAM: warmer areas influenced the score more.',
+    explanationRollout: 'Attention rollout: warmer areas received more attention.',
+    explanationMissing: 'No explanation map was produced for this image.',
+    original: 'Your image',
+    testPerformance: (auc: string) => `On the held-out test set this model reached AUC-ROC ${auc}.`,
+    explain: 'Explain this result',
+    findCare: 'Find care near you',
+    errors: {
+      NOT_HE_IMAGE:
+        'This does not appear to be an H&E-stained histopathology image, so it was not scored. Upload a pink-and-purple H&E slide image.',
+      UNSUPPORTED_FILE_TYPE: 'Choose a JPEG, PNG or TIFF image.',
+      FILE_TOO_LARGE: 'The image is larger than 20 MB.',
+      SERVICE_UNAVAILABLE:
+        'The model service is not running. Start the inference service and try again.',
+      INFERENCE_TIMEOUT: 'The model took too long. Try EfficientNet-B0, which is faster on a CPU.',
+      UNAUTHENTICATED: 'Your session has ended. Log in again.',
+      fallback: 'The screening could not be completed. Please try again.',
+    } as Record<string, string>,
+  },
 
   // Not found
   notFoundHeading: 'Page not found',

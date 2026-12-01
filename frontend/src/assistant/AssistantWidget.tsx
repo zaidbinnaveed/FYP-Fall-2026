@@ -1,0 +1,269 @@
+import { Bot, Hospital, MessageCircle, Send, Sparkles, X } from 'lucide-react';
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { ApiError } from '../api/http';
+import { strings } from '../strings';
+import { askAssistant, type DoneEvent, type Turn } from './client';
+import { useAssistant } from './context';
+import { RichText } from './RichText';
+
+const t = strings.assistant;
+
+interface Message extends Turn {
+  id: string;
+  done?: DoneEvent;
+  error?: boolean;
+}
+
+let counter = 0;
+const nextId = () => `m${(counter += 1)}`;
+
+export function AssistantWidget() {
+  const { open, setOpen, screening, pending, clearPending } = useAssistant();
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState('');
+  const [busy, setBusy] = useState(false);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const logRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const titleId = useId();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (open) inputRef.current?.focus();
+  }, [open]);
+
+  useEffect(() => {
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
+  }, [messages]);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  const send = useCallback(
+    async (text: string) => {
+      const content = text.trim();
+      if (!content || busy) return;
+      const history: Turn[] = messages
+        .filter((m) => !m.error && m.content)
+        .map(({ role, content: c }) => ({ role, content: c }));
+      const userMsg: Message = { id: nextId(), role: 'user', content };
+      const reply: Message = { id: nextId(), role: 'assistant', content: '' };
+      setMessages((prev) => [...prev, userMsg, reply]);
+      setInput('');
+      setBusy(true);
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const update = (patch: Partial<Message>) =>
+        setMessages((prev) => prev.map((m) => (m.id === reply.id ? { ...m, ...patch } : m)));
+      let streamed = '';
+      try {
+        const done = await askAssistant(
+          content,
+          history,
+          screening,
+          (delta) => {
+            streamed += delta;
+            update({ content: streamed });
+          },
+          controller.signal,
+        );
+        update({ content: done.content, done });
+      } catch (error) {
+        const retry =
+          error instanceof ApiError && error.code === 'RATE_LIMITED'
+            ? Number(
+                (error.details as { retry_after_seconds?: number } | null)?.retry_after_seconds ??
+                  30,
+              )
+            : null;
+        update({ content: retry !== null ? t.rateLimited(retry) : t.failed, error: true });
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy, messages, screening],
+  );
+
+  useEffect(() => {
+    if (!open || !pending || busy) return undefined;
+    const text = pending;
+    const timer = window.setTimeout(() => {
+      clearPending();
+      void send(text);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [open, pending, busy, clearPending, send]);
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void send(input);
+  }
+
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="assistant-fab"
+        onClick={() => setOpen(true)}
+        aria-label={t.open}
+      >
+        <MessageCircle aria-hidden="true" size={24} />
+        <span className="assistant-fab-label">{t.open}</span>
+      </button>
+    );
+  }
+
+  return (
+    <section
+      className="assistant-panel"
+      role="dialog"
+      aria-modal="false"
+      aria-labelledby={titleId}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setOpen(false);
+      }}
+    >
+      <header className="assistant-head">
+        <span className="assistant-avatar" aria-hidden="true">
+          <Bot size={20} />
+        </span>
+        <div className="assistant-head-text">
+          <h2 id={titleId}>{t.title}</h2>
+          <p>{t.subtitle}</p>
+        </div>
+        <button
+          type="button"
+          className="icon-button"
+          aria-label={t.close}
+          onClick={() => setOpen(false)}
+        >
+          <X aria-hidden="true" size={20} />
+        </button>
+      </header>
+
+      <div
+        className="assistant-log"
+        ref={logRef}
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions text"
+      >
+        <div className="assistant-msg assistant-msg--assistant">
+          <p>{t.intro}</p>
+        </div>
+        {messages.map((m) => (
+          <div
+            key={m.id}
+            className={`assistant-msg assistant-msg--${m.role}${m.error ? ' assistant-msg--error' : ''}`}
+          >
+            {m.role === 'assistant' ? (
+              m.content ? (
+                <RichText text={m.content} />
+              ) : (
+                <p className="assistant-typing">{t.thinking}</p>
+              )
+            ) : (
+              <p>{m.content}</p>
+            )}
+            {m.done && m.done.helplines.length > 0 && (
+              <div className="assistant-helplines">
+                <p>
+                  <strong>{t.helplines}</strong>
+                </p>
+                <ul>
+                  {m.done.helplines.map((h) => (
+                    <li key={h}>{h}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {m.done && m.done.links.length > 0 && (
+              <ul className="assistant-links">
+                {m.done.links.map((l) => (
+                  <li key={l.path}>
+                    <Link to={l.path} onClick={() => setOpen(false)}>
+                      {l.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {m.done?.proposed_action && (
+              <button
+                type="button"
+                className="btn btn--primary btn--sm assistant-action"
+                onClick={() => {
+                  setOpen(false);
+                  void navigate(m.done?.proposed_action?.path ?? '/hospitals');
+                }}
+              >
+                <Hospital aria-hidden="true" size={16} />
+                {m.done.proposed_action.label}
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div className="assistant-quick">
+        {screening && (
+          <button
+            type="button"
+            className="chip-button chip-button--accent"
+            disabled={busy}
+            onClick={() => void send(t.explainPrompt)}
+          >
+            <Sparkles aria-hidden="true" size={14} />
+            {t.explainResult}
+          </button>
+        )}
+        {messages.length === 0 &&
+          t.quick.map((q) => (
+            <button
+              key={q}
+              type="button"
+              className="chip-button"
+              disabled={busy}
+              onClick={() => void send(q)}
+            >
+              {q}
+            </button>
+          ))}
+      </div>
+
+      <form className="assistant-form" onSubmit={onSubmit}>
+        <label htmlFor="assistant-input" className="visually-hidden">
+          {t.inputLabel}
+        </label>
+        <textarea
+          id="assistant-input"
+          ref={inputRef}
+          className="input assistant-input"
+          rows={2}
+          maxLength={2000}
+          placeholder={t.placeholder}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              void send(input);
+            }
+          }}
+        />
+        <button
+          type="submit"
+          className="btn btn--primary assistant-send"
+          disabled={busy || !input.trim()}
+          aria-label={t.send}
+        >
+          <Send aria-hidden="true" size={18} />
+        </button>
+      </form>
+      <p className="assistant-foot">
+        {strings.disclaimer} {t.imagesNever}
+      </p>
+    </section>
+  );
+}

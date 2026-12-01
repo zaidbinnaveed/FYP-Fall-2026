@@ -1,10 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Fragment } from 'react';
-import { useSearchParams } from 'react-router';
 import { api } from '../api';
-import type { ComparisonRow } from '../api/types';
 import { AucChart } from '../components/AucChart';
-import { OutcomeBadge } from '../components/OutcomeBadge';
 import { TableWrap } from '../components/TableWrap';
 import { PageHeader } from '../components/PageHeader';
 import { SourceBadge } from '../components/SourceBadge';
@@ -28,19 +25,6 @@ function GroupRow({ label, colSpan }: { label: string; colSpan: number }) {
       </th>
     </tr>
   );
-}
-
-function PredictionRows({ rows }: { rows: ComparisonRow[] }) {
-  const na = strings.notApplicable;
-  return rows.map((row) => (
-    <tr key={row.architecture}>
-      <th scope="row">{row.name}</th>
-      <td>{row.family}</td>
-      <td className="num">{row.probability === null ? na : row.probability.toFixed(3)}</td>
-      <td className="num">{row.tau === null ? na : row.tau.toFixed(3)}</td>
-      <td>{row.outcome ? <OutcomeBadge outcome={row.outcome} size="sm" /> : na}</td>
-    </tr>
-  ));
 }
 
 function MetricRows({ models }: { models: ModelWithMetrics[] }) {
@@ -71,14 +55,6 @@ function MetricRows({ models }: { models: ModelWithMetrics[] }) {
 
 /** UC-SCR-03: CNN, ViT and tabular models side by side. */
 export function CompareScreen() {
-  const [params, setParams] = useSearchParams();
-  const cases = useQuery({ queryKey: ['sample-cases'], queryFn: () => api.listSampleCases() });
-  const caseId = params.get('case') ?? cases.data?.[0]?.id ?? '';
-  const comparison = useQuery({
-    queryKey: ['comparison', caseId],
-    queryFn: () => api.getComparison(caseId),
-    enabled: caseId !== '',
-  });
   const registry = useQuery({ queryKey: ['registry'], queryFn: () => api.getRegistry() });
   const benchmark = useQuery({ queryKey: ['benchmark'], queryFn: () => api.getBenchmark() });
 
@@ -89,73 +65,15 @@ export function CompareScreen() {
           benchmark.data,
         )
       : null;
-  const predictionGroups = comparison.data ? groupByInput(comparison.data) : null;
   const metricGroups = models ? groupByInput(models) : null;
 
   return (
     <>
       <PageHeader
-        title={strings.compareHeading}
-        documentTitle={`${strings.compareHeading} — ${strings.appName}`}
-        lead={strings.compareIntro}
-      >
-        <div className="field field--inline">
-          <label htmlFor="compare-case">{strings.compareCaseLabel}</label>
-          <select
-            id="compare-case"
-            className="input select"
-            value={caseId}
-            onChange={(e) => setParams({ case: e.target.value })}
-          >
-            {(cases.data ?? []).map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.title}
-              </option>
-            ))}
-          </select>
-        </div>
-      </PageHeader>
-
-      <section aria-labelledby="pred-heading" className="card section">
-        <div className="section-head">
-          <h2 id="pred-heading" className="card-title">
-            {strings.comparePredictionsHeading}
-          </h2>
-        </div>
-        {comparison.isError ? (
-          <ErrorState onRetry={() => void comparison.refetch()} />
-        ) : predictionGroups ? (
-          <TableWrap label={strings.comparePredictionsHeading}>
-            <table className="table">
-              <caption>
-                <SourceBadge source="sample" />
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">{strings.colModel}</th>
-                  <th scope="col">{strings.colFamily}</th>
-                  <th scope="col" className="num">
-                    {strings.colProbability}
-                  </th>
-                  <th scope="col" className="num">
-                    {strings.colThreshold}
-                  </th>
-                  <th scope="col">{strings.colOutcome}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <GroupRow label={strings.groupImage} colSpan={5} />
-                <PredictionRows rows={predictionGroups.image} />
-                <GroupRow label={strings.groupTabular} colSpan={5} />
-                <PredictionRows rows={predictionGroups.tabular} />
-              </tbody>
-            </table>
-          </TableWrap>
-        ) : (
-          <Skeleton lines={5} />
-        )}
-        <p className="muted small">{strings.tabularNote}</p>
-      </section>
+        title={strings.researchHeading}
+        documentTitle={`${strings.researchHeading} — ${strings.appName}`}
+        lead={strings.researchIntro}
+      />
 
       <section aria-labelledby="metrics-heading" className="card section">
         <div className="section-head">

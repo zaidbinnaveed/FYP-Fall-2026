@@ -1,118 +1,139 @@
-import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, Building2, MapPin, Navigation, SearchX } from 'lucide-react';
-import { useState } from 'react';
-import { Link } from 'react-router';
-import { api } from '../api';
-import type { FacilityType } from '../api/types';
+import { ExternalLink, LocateFixed, MapPin, Search, Sparkles } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
 import { PageHeader } from '../components/PageHeader';
-import { EmptyState, ErrorState, Skeleton } from '../components/States';
-import { useToast } from '../components/toastContext';
-import { paths } from '../navigation';
+import { nearbyOncologyUrl, mapsUrl, roundCoord } from '../domain/location';
 import { strings } from '../strings';
 
-const FACILITY_TYPES = Object.keys(strings.facilityType) as FacilityType[];
+const t = strings.location;
 
-/** UC-HOS-01..03 (mock): fictional hospitals, straight-line distances, filter by facility type. */
+type Status = 'idle' | 'locating' | 'ready' | 'error';
+
 export function HospitalsScreen() {
-  const hospitals = useQuery({ queryKey: ['hospitals'], queryFn: () => api.getHospitals() });
-  const [selected, setSelected] = useState<Set<FacilityType>>(new Set(FACILITY_TYPES));
-  const toast = useToast();
+  const [status, setStatus] = useState<Status>('idle');
+  const [coords, setCoords] = useState<{ lat: string; lng: string } | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [city, setCity] = useState('');
 
-  function toggle(type: FacilityType) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(type)) next.delete(type);
-      else next.add(type);
-      return next;
-    });
+  function locate() {
+    if (!('geolocation' in navigator) || !window.isSecureContext) {
+      setStatus('error');
+      setMessage(t.unsupported);
+      return;
+    }
+    setStatus('locating');
+    setMessage(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoords({ lat: roundCoord(pos.coords.latitude), lng: roundCoord(pos.coords.longitude) });
+        setStatus('ready');
+      },
+      (err) => {
+        setStatus('error');
+        setMessage(err.code === 1 ? t.denied : err.code === 3 ? t.timeout : t.unavailable);
+      },
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 },
+    );
   }
 
-  const visible = (hospitals.data ?? []).filter((h) => selected.has(h.facilityType));
+  function searchCity(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!city.trim()) return;
+    window.open(mapsUrl(`oncology hospital near ${city.trim()}`), '_blank', 'noopener,noreferrer');
+  }
 
   return (
     <>
       <PageHeader
-        title={strings.hospitalsHeading}
-        documentTitle={`${strings.hospitalsHeading} — ${strings.appName}`}
-        lead={strings.hospitalsDemoNote}
+        title={t.heading}
+        documentTitle={`${t.heading} — ${strings.appName}`}
+        lead={t.lead}
       />
-
-      <div className="toolbar card">
-        <p className="toolbar-location">
-          <MapPin aria-hidden="true" size={18} />
-          {strings.hospitalsLocation}
-        </p>
-        <fieldset className="chip-group">
-          <legend>{strings.facilityFilterLegend}</legend>
-          {FACILITY_TYPES.map((type) => (
-            <label key={type} className="chip">
-              <input type="checkbox" checked={selected.has(type)} onChange={() => toggle(type)} />
-              <span>{strings.facilityType[type]}</span>
-            </label>
-          ))}
-        </fieldset>
-      </div>
-      <p className="muted small">{strings.straightLineNote}</p>
-
-      {hospitals.isPending ? (
-        <div className="hospital-grid">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="card">
-              <Skeleton lines={3} />
-            </div>
-          ))}
-        </div>
-      ) : hospitals.isError ? (
-        <ErrorState onRetry={() => void hospitals.refetch()} />
-      ) : visible.length === 0 ? (
-        <EmptyState icon={<SearchX aria-hidden="true" size={28} />}>
-          {strings.noHospitals}
-        </EmptyState>
-      ) : (
-        <ul className="hospital-grid" aria-label={strings.hospitalsHeading}>
-          {visible.map((h) => (
-            <li key={h.id} className="card hospital-card">
-              <div className="hospital-head">
-                <span className="hospital-icon" aria-hidden="true">
-                  <Building2 size={20} />
-                </span>
-                <h2 className="card-title">{h.name}</h2>
+      <div className="care-layout">
+        <section className="card care-card" aria-labelledby="consent-heading">
+          <div className="care-card-head">
+            <span className="feature-icon" aria-hidden="true">
+              <MapPin size={20} />
+            </span>
+            <h2 id="consent-heading" className="card-title">
+              {t.consentHeading}
+            </h2>
+          </div>
+          <p className="muted">{t.consentText}</p>
+          <div>
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={locate}
+              disabled={status === 'locating'}
+            >
+              <LocateFixed aria-hidden="true" size={18} />
+              {status === 'locating' ? t.locating : t.useLocation}
+            </button>
+          </div>
+          <div aria-live="polite">
+            {status === 'error' && message && (
+              <p className="field-error" role="alert">
+                {message}
+              </p>
+            )}
+            {coords && (
+              <div className="care-result">
+                <p className="care-coords" data-testid="coords">
+                  {t.coords(coords.lat, coords.lng)}
+                </p>
+                <a
+                  className="btn btn--primary btn--lg"
+                  href={nearbyOncologyUrl(coords.lat, coords.lng)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <ExternalLink aria-hidden="true" size={18} />
+                  {t.openMaps}
+                  <span className="visually-hidden"> {t.opensNewTab}</span>
+                </a>
               </div>
-              <span className="badge badge--neutral">{strings.facilityType[h.facilityType]}</span>
-              <p className="hospital-distance">{strings.distanceLabel(h.distanceKm.toFixed(1))}</p>
-              <details className="details">
-                <summary>{strings.hospitalDetails}</summary>
-                <dl className="facts facts--compact">
-                  <div>
-                    <dt>{strings.hospitalAddress}</dt>
-                    <dd>{h.address}</dd>
-                  </div>
-                  <div>
-                    <dt>{strings.hospitalPhone}</dt>
-                    <dd>{strings.phoneNotInDemo}</dd>
-                  </div>
-                </dl>
-              </details>
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm hospital-directions"
-                aria-label={`${strings.directions}: ${h.name}`}
-                onClick={() => toast.show(strings.directionsToast(h.name), 'info')}
-              >
-                <Navigation aria-hidden="true" size={16} />
-                {strings.directions}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+            )}
+          </div>
+          <form className="care-city" onSubmit={searchCity}>
+            <div className="field">
+              <label htmlFor="care-city">{t.cityLabel}</label>
+              <div className="input-group">
+                <input
+                  id="care-city"
+                  className="input"
+                  value={city}
+                  placeholder={t.cityPlaceholder}
+                  onChange={(e) => setCity(e.target.value)}
+                />
+                <button type="submit" className="btn btn--secondary" disabled={!city.trim()}>
+                  <Search aria-hidden="true" size={16} />
+                  {t.citySubmit}
+                </button>
+              </div>
+            </div>
+          </form>
+          <p className="small muted">{t.disclaimer}</p>
+        </section>
 
-      <p className="actions">
-        <Link className="btn btn--primary" to={paths.support}>
-          {strings.continueToSupport}
-          <ArrowRight aria-hidden="true" size={18} />
-        </Link>
-      </p>
+        <section className="card care-fyp2" aria-labelledby="fyp2-heading">
+          <span className="badge badge--warning">
+            <Sparkles aria-hidden="true" size={12} />
+            {strings.fyp2}
+          </span>
+          <h2 id="fyp2-heading" className="card-title">
+            {t.fyp2Heading}
+          </h2>
+          <p className="muted">{t.fyp2Text}</p>
+          <ol className="care-ghost" aria-hidden="true">
+            {[1, 2, 3].map((i) => (
+              <li key={i}>
+                <span className="skeleton" />
+                <span className="skeleton" />
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
     </>
   );
 }

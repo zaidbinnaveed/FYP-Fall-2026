@@ -1,5 +1,6 @@
 import { ArrowRight, Hospital, MessageCircle, Pill } from 'lucide-react';
 import { Link } from 'react-router';
+import { useAssistant } from '../assistant/context';
 import { Disclaimer } from '../components/Disclaimer';
 import { PageHeader } from '../components/PageHeader';
 import { paths } from '../navigation';
@@ -7,6 +8,7 @@ import { strings } from '../strings';
 
 /** UC-CHT-01 placeholder: the chatbot is on hold, so there is deliberately no message input. */
 export function SupportScreen() {
+  const { setOpen } = useAssistant();
   return (
     <>
       <PageHeader
@@ -19,7 +21,10 @@ export function SupportScreen() {
         </span>
         <h2 id="chatbot-heading">{strings.chatbotHeading}</h2>
         <p className="muted">{strings.chatbotBody}</p>
-        <p className="badge badge--warning">{strings.chatbotStatus}</p>
+        <p className="small muted">{strings.chatbotStatus}</p>
+        <button type="button" className="btn btn--primary" onClick={() => setOpen(true)}>
+          {strings.openAssistant}
+        </button>
       </section>
       <Disclaimer />
 

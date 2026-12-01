@@ -1,18 +1,20 @@
 import { createContext, useContext } from 'react';
-import type { DemoUser } from '../api/types';
+import type { SessionUser } from '../api/auth';
 
-export interface DemoAuth {
-  user: DemoUser | null;
-  signIn(user: DemoUser): void;
-  signOut(): void;
+export interface Auth {
+  user: SessionUser | null;
+  ready: boolean;
+  signIn(user: SessionUser): void;
+  signOut(): Promise<void>;
 }
 
-export const DemoAuthContext = createContext<DemoAuth>({
+export const AuthContext = createContext<Auth>({
   user: null,
+  ready: true,
   signIn: () => undefined,
-  signOut: () => undefined,
+  signOut: () => Promise.resolve(),
 });
 
-export function useDemoAuth(): DemoAuth {
-  return useContext(DemoAuthContext);
+export function useAuth(): Auth {
+  return useContext(AuthContext);
 }
