@@ -26,6 +26,13 @@ TEST_ENV = {
     "WORKER_POLL_INTERVAL_SECONDS": "60",
     "WORKER_HEARTBEAT_FILE": "oscc-test-heartbeat",  # tests that write it use tmp_path
     "READINESS_TIMEOUT_SECONDS": "0.5",
+    # Assistant: never a real key or host in tests (a developer shell may have GROQ_API_KEY set).
+    "GROQ_API_KEY": "",
+    "GROQ_BASE_URL": "http://groq.invalid/openai/v1",
+    "GROQ_RETRY_BACKOFF_SECONDS": "0",
+    "ASSISTANT_RATE_LIMIT_PER_MINUTE": "10",
+    "ASSISTANT_DOCS_ROOT": "",
+    "HELPLINE_TEXT": "",
 }
 
 

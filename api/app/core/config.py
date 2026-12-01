@@ -45,6 +45,24 @@ class Settings(BaseSettings):
     # Dependency probe timeout used by /readyz.
     readiness_timeout_seconds: float = Field(default=2.0, gt=0)
 
+    # Guarded project assistant (errata E18 update, 1 Dec 2026). Groq OpenAI-compatible API.
+    # An empty key is allowed: the assistant then always answers with the canned fallback reply.
+    groq_api_key: SecretStr = SecretStr("")
+    groq_model: str = Field(default="openai/gpt-oss-120b", min_length=1)
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    groq_timeout_seconds: float = Field(default=20.0, gt=0)
+    groq_max_retries: int = Field(default=1, ge=0, le=3)
+    groq_retry_backoff_seconds: float = Field(default=1.0, ge=0)
+    groq_max_completion_tokens: int = Field(default=700, gt=0, le=4096)
+    # Sent only when non-empty (gpt-oss models accept low | medium | high).
+    groq_reasoning_effort: Literal["", "low", "medium", "high"] = "low"
+    assistant_rate_limit_per_minute: int = Field(default=10, gt=0)
+    assistant_prompt_token_budget: int = Field(default=2500, ge=200)
+    # Folder holding README.md and docs/; empty = the repository root next to api/.
+    assistant_docs_root: str = ""
+    # Verified helpline wording shown on the distress path. Empty by default: never invent numbers.
+    helpline_text: str = ""
+
     @field_validator("storage_signed_url_ttl_seconds")
     @classmethod
     def _ttl_within_limit(cls, value: int) -> int:
