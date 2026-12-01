@@ -21,6 +21,12 @@ checkpoints.zip
 # --- Scratch space for temporary files (emptied before each phase report) ---
 .scratch/
 
+# --- Demo profile SQLite database (APP_PROFILE=demo) ---
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
 # --- Python ---
 __pycache__/
 *.py[cod]
