@@ -105,7 +105,10 @@ services:
     restart: unless-stopped
 
   inference:
-    build: ../inference
+    build:
+      context: ../inference
+      additional_contexts:
+        ml_research: ../ml_research
     environment:
       APP_ENV: ${APP_ENV:-development}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}

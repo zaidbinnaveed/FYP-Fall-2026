@@ -23,6 +23,8 @@ from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from inference_service.errors import InferenceError
+
 REQUEST_ID_HEADER = "X-Request-ID"
 _VALID_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{8,128}$")
 request_id_var: ContextVar[str | None] = ContextVar("request_id", default=None)
@@ -162,6 +164,11 @@ async def _validation_handler(request: Request, exc: Exception) -> JSONResponse:
     return _envelope(request, 422, "VALIDATION_ERROR", "Request validation failed", details)
 
 
+async def _inference_handler(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, InferenceError)  # noqa: S101
+    return _envelope(request, exc.status_code, exc.error_code, exc.message, exc.details)
+
+
 async def _unhandled_handler(request: Request, exc: Exception) -> JSONResponse:
     _error_log.exception(
         "unhandled error", extra={"request_id": getattr(request.state, "request_id", None)}
@@ -172,5 +179,6 @@ async def _unhandled_handler(request: Request, exc: Exception) -> JSONResponse:
 def install(app: FastAPI) -> None:
     app.add_exception_handler(StarletteHTTPException, _http_handler)
     app.add_exception_handler(RequestValidationError, _validation_handler)
+    app.add_exception_handler(InferenceError, _inference_handler)
     app.add_exception_handler(Exception, _unhandled_handler)
     app.add_middleware(RequestIdMiddleware)
