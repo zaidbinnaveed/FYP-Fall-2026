@@ -124,7 +124,7 @@ export function AssistantWidget() {
         if (e.key === 'Escape') setOpen(false);
       }}
     >
-      <header className="assistant-head">
+      <div className="assistant-head">
         <span className="assistant-avatar" aria-hidden="true">
           <Bot size={20} />
         </span>
@@ -140,7 +140,7 @@ export function AssistantWidget() {
         >
           <X aria-hidden="true" size={20} />
         </button>
-      </header>
+      </div>
 
       <div
         className="assistant-log"

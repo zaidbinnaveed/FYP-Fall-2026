@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { Link } from 'react-router';
+import { api } from '../api';
 import { ApiError } from '../api/http';
 import {
   screeningsApi,
@@ -93,7 +94,7 @@ function Result({
   const { ask } = useAssistant();
   const benchmark = useQuery({
     queryKey: ['benchmark'],
-    queryFn: () => import('../api').then((m) => m.api.getBenchmark()),
+    queryFn: () => api.getBenchmark(),
   });
   const row = benchmark.data?.rows.find((r) => r.architecture === prediction.architecture);
   const auc = row ? formatCi(row.auc_roc_estimate, row.auc_roc_ci_low, row.auc_roc_ci_high) : null;
@@ -232,7 +233,7 @@ export function ScreeningScreen() {
   });
   const benchmark = useQuery({
     queryKey: ['benchmark'],
-    queryFn: () => import('../api').then((m) => m.api.getBenchmark()),
+    queryFn: () => api.getBenchmark(),
   });
   const [choice, setChoice] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);

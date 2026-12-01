@@ -1,54 +1,82 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { mapsUrl, nearbyOncologyUrl, roundCoord } from '../domain/location';
 import { strings } from '../strings';
+import { mockFetch } from '../test/fetchMock';
 import { expectNoAxeViolations, renderApp } from '../test/render';
 
-describe('Nearest hospitals (UC-HOS-01..03, fictional data)', () => {
-  it('lists fictional demo hospitals with straight-line distances', async () => {
-    renderApp('/hospitals');
-    const names = (await screen.findAllByRole('heading', { level: 2 })).map((h) => h.textContent);
-    expect(names).toEqual([
-      'Demo Hospital A',
-      'Demo Hospital B',
-      'Demo Hospital C',
-      'Demo Hospital D',
-      'Demo Hospital E',
-    ]);
-    expect(screen.getByText(strings.distanceLabel('2.4'))).toBeVisible();
-    expect(screen.getByText(strings.hospitalsDemoNote)).toBeVisible();
-    expect(document.querySelector('a[href^="tel:"]')).toBeNull();
-    await expectNoAxeViolations();
+const t = strings.location;
+
+function stubGeolocation(impl: (ok: PositionCallback, fail: PositionErrorCallback) => void) {
+  vi.stubGlobal('isSecureContext', true);
+  Object.defineProperty(window, 'isSecureContext', { value: true, configurable: true });
+  Object.defineProperty(navigator, 'geolocation', {
+    value: { getCurrentPosition: impl },
+    configurable: true,
+  });
+}
+
+describe('Find care (location and Google Maps hand-off)', () => {
+  beforeEach(() => {
+    mockFetch({});
   });
 
-  it('filters by facility type (UC-HOS-02)', async () => {
-    renderApp('/hospitals');
-    await screen.findByText('Demo Hospital A');
-    fireEvent.click(screen.getByLabelText(strings.facilityType.oncology_center));
-    expect(screen.queryByText('Demo Hospital A')).toBeNull();
-    expect(screen.getByText('Demo Hospital C')).toBeVisible();
-  });
-
-  it('says so when no hospital matches (alternate: empty result)', async () => {
-    renderApp('/hospitals');
-    await screen.findByText('Demo Hospital A');
-    for (const label of Object.values(strings.facilityType)) {
-      fireEvent.click(screen.getByLabelText(label));
-    }
-    expect(screen.getByRole('status')).toHaveTextContent(strings.noHospitals);
-    await expectNoAxeViolations();
-  });
-
-  it('shows details without a phone number (UC-HOS-03)', async () => {
-    renderApp('/hospitals');
-    await screen.findByText('Demo Hospital A');
-    expect(screen.getAllByText(strings.phoneNotInDemo)).toHaveLength(5);
-  });
-
-  it('continues to support', async () => {
-    renderApp('/hospitals');
-    expect(await screen.findByRole('link', { name: strings.continueToSupport })).toHaveAttribute(
-      'href',
-      '/support',
+  it('rounds coordinates to 2 decimal places and builds the Maps search link', () => {
+    expect(roundCoord(24.86079)).toBe('24.86');
+    expect(roundCoord(67.00114)).toBe('67.00');
+    expect(roundCoord(-24.8666)).toBe('-24.87');
+    expect(nearbyOncologyUrl('24.86', '67.00')).toBe(
+      'https://www.google.com/maps/search/?api=1&query=oncology+hospital+near+24.86,67.00',
     );
+    expect(mapsUrl('oncology hospital near Karachi')).toBe(
+      'https://www.google.com/maps/search/?api=1&query=oncology+hospital+near+Karachi',
+    );
+  });
+
+  it('asks before locating, then shows rounded coordinates and the Maps button', async () => {
+    const getCurrentPosition = vi.fn((ok: PositionCallback) =>
+      ok({ coords: { latitude: 24.860794, longitude: 67.001137 } } as GeolocationPosition),
+    );
+    stubGeolocation(getCurrentPosition);
+    renderApp('/hospitals');
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+    expect(screen.getByText(t.consentText)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: t.useLocation }));
+    expect(await screen.findByTestId('coords')).toHaveTextContent(t.coords('24.86', '67.00'));
+    const link = screen.getByRole('link', { name: new RegExp(t.openMaps) });
+    expect(link).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/search/?api=1&query=oncology+hospital+near+24.86,67.00',
+    );
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    await expectNoAxeViolations();
+  });
+
+  it('explains a denied permission and offers the city search', async () => {
+    stubGeolocation((_ok, fail) => fail({ code: 1 } as GeolocationPositionError));
+    renderApp('/hospitals');
+    fireEvent.click(screen.getByRole('button', { name: t.useLocation }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.denied);
+    expect(screen.getByLabelText(t.cityLabel)).toBeVisible();
+  });
+
+  it('opens a city search in a new tab', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    renderApp('/hospitals');
+    fireEvent.change(screen.getByLabelText(t.cityLabel), { target: { value: 'Karachi' } });
+    fireEvent.click(screen.getByRole('button', { name: t.citySubmit }));
+    expect(open).toHaveBeenCalledWith(
+      'https://www.google.com/maps/search/?api=1&query=oncology+hospital+near+Karachi',
+      '_blank',
+      'noopener,noreferrer',
+    );
+  });
+
+  it('badges in-app ranking as FYP-II and lists no hospital records', () => {
+    renderApp('/hospitals');
+    expect(screen.getByRole('heading', { name: t.fyp2Heading })).toBeVisible();
+    expect(screen.getByText(strings.fyp2)).toBeVisible();
+    expect(document.querySelector('a[href^="tel:"]')).toBeNull();
   });
 });

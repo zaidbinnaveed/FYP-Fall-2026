@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { AssistantProvider } from './assistant/AssistantProvider';
 import { AssistantWidget } from './assistant/AssistantWidget';
@@ -15,11 +16,15 @@ import {
   VerifyEmailScreen,
 } from './screens/AuthScreens';
 import { CompareScreen } from './screens/CompareScreen';
-import { HomeScreen, NotFoundScreen } from './screens/HomeScreen';
+import { NotFoundScreen } from './screens/NotFoundScreen';
 import { HospitalsScreen } from './screens/HospitalsScreen';
 import { ScreeningScreen } from './screens/ScreeningScreen';
 import { SupportScreen } from './screens/SupportScreen';
 import { TreatmentScreen } from './screens/TreatmentScreen';
+
+const LandingPage = lazy(() =>
+  import('./landing/LandingPage').then((m) => ({ default: m.LandingPage })),
+);
 
 export function App() {
   return (
@@ -27,8 +32,15 @@ export function App() {
       <ToastProvider>
         <AssistantProvider>
           <Routes>
+            <Route
+              path={paths.home}
+              element={
+                <Suspense fallback={<div className="landing-loading" aria-busy="true" />}>
+                  <LandingPage />
+                </Suspense>
+              }
+            />
             <Route element={<Layout />}>
-              <Route path={paths.home} element={<HomeScreen />} />
               <Route path={paths.login} element={<LoginScreen />} />
               <Route path={paths.register} element={<RegisterScreen />} />
               <Route path={paths.forgotPassword} element={<ForgotPasswordScreen />} />

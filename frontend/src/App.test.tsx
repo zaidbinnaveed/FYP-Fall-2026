@@ -1,28 +1,31 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { navItems } from './navigation';
 import { strings } from './strings';
+import { mockFetch } from './test/fetchMock';
 import { expectNoAxeViolations, renderApp } from './test/render';
 
 describe('App shell', () => {
-  it('renders the home page heading', async () => {
-    renderApp('/');
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'OSCC Health Intelligence' }),
-    ).toBeVisible();
-    await expectNoAxeViolations();
+  beforeEach(() => {
+    mockFetch({});
   });
 
-  it('offers a skip link to the main landmark', () => {
+  it('renders the landing page at /', async () => {
     renderApp('/');
-    expect(screen.getByRole('link', { name: 'Skip to main content' })).toHaveAttribute(
+    const links = await screen.findAllByRole('link', { name: /Try the model/ });
+    expect(links[0]).toHaveAttribute('href', '/screening');
+  });
+
+  it('offers a skip link to the main landmark on app pages', () => {
+    renderApp('/research');
+    expect(screen.getByRole('link', { name: strings.skipToContent })).toHaveAttribute(
       'href',
       '#main',
     );
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main');
   });
 
-  it.each(['/', '/login', '/upload', '/hospitals', '/support', '/admin', '/no-such-page'])(
+  it.each(['/login', '/screening', '/hospitals', '/support', '/admin', '/fyp2', '/no-such-page'])(
     'shows the demo-mode banner on %s',
     (path) => {
       renderApp(path);
@@ -31,7 +34,7 @@ describe('App shell', () => {
   );
 
   it('lists every menu item from the navigation config', () => {
-    renderApp('/');
+    renderApp('/research');
     const nav = screen.getByRole('navigation', { name: strings.primaryNavLabel });
     for (const item of navItems) {
       expect(within(nav).getByRole('link', { name: item.label })).toHaveAttribute(
@@ -41,16 +44,22 @@ describe('App shell', () => {
     }
   });
 
-  it('marks the current step of the guided flow', () => {
-    renderApp('/hospitals');
-    const flow = screen.getByRole('navigation', { name: strings.flowLabel });
-    expect(within(flow).getByText('3. Hospitals')).toHaveAttribute('aria-current', 'step');
+  it('shows the floating assistant button on every page', async () => {
+    renderApp('/research');
+    expect(screen.getByRole('button', { name: strings.assistant.open })).toBeVisible();
+    await expectNoAxeViolations();
+  });
+
+  it('redirects the retired sample routes to the screening page', async () => {
+    renderApp('/upload');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: strings.screening.heading }),
+    ).toBeVisible();
   });
 
   it('shows a not-found page for unknown routes', async () => {
     renderApp('/no-such-page');
     expect(screen.getByRole('heading', { name: 'Page not found' })).toBeVisible();
-    expect(screen.getByRole('link', { name: 'Go to the home page' })).toHaveAttribute('href', '/');
     await expectNoAxeViolations();
   });
 });
