@@ -11,8 +11,9 @@ export function checkPdf(file: File): PdfCheck {
   return { ok: true };
 }
 
-export function formatMegabytes(bytes: number): string {
-  return `${(bytes / (1024 * 1024)).toFixed(bytes < 1024 * 1024 ? 2 : 1)} MB`;
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export type CameraProblem = 'denied' | 'notFound' | 'inUse' | 'insecure' | 'unsupported' | 'failed';

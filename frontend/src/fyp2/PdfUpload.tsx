@@ -2,7 +2,7 @@ import { FileText, FileUp, X } from 'lucide-react';
 import { useEffect, useId, useState, type ChangeEvent } from 'react';
 import { useToast } from '../components/toastContext';
 import { fyp2Copy } from './copy';
-import { checkPdf, formatMegabytes } from './media';
+import { checkPdf, formatFileSize } from './media';
 
 interface Preview {
   name: string;
@@ -72,7 +72,7 @@ export function PdfUpload() {
             </span>
             <div className="file-meta">
               <p className="file-name">{preview.name}</p>
-              <p className="muted small">{formatMegabytes(preview.size)}</p>
+              <p className="muted small">{formatFileSize(preview.size)}</p>
             </div>
             <button
               type="button"

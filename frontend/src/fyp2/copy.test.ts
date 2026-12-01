@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { fyp2Copy } from './copy';
+import { formatFileSize } from './media';
+
+describe('file size wording', () => {
+  it('shows small files in KB and large files in MB', () => {
+    expect(formatFileSize(300)).toBe('1 KB');
+    expect(formatFileSize(512 * 1024)).toBe('512 KB');
+    expect(formatFileSize(3 * 1024 * 1024)).toBe('3.0 MB');
+  });
+});
 
 function allText(): string {
   const p = fyp2Copy.prescriptions;
