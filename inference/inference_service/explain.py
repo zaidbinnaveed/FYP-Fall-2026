@@ -2,8 +2,10 @@
 
 Each patch map is placed at its tiling coordinates (``oscc_ml.preprocess.tile_image``); a
 resized image (``mode == "resize"``) gets its single map stretched over the whole frame. Areas
-that were not scored (background, dropped edge tiles) stay uncoloured. Maps are scaled by the
-maximum over the whole image, so colours compare across patches of one image (not across images).
+that were not scored (background, dropped edge tiles) stay uncoloured. Values are min-max scaled
+over the scored area of the whole image, so colours compare across patches of one image (not
+across images); min-max rather than max alone removes the near-uniform baseline of attention
+rollout.
 """
 
 from __future__ import annotations
@@ -31,14 +33,19 @@ def stitch(
     if mode == "resize":
         single = Image.fromarray(maps[0].astype(np.float32), mode="F")
         canvas = np.asarray(single.resize((width, height), Image.Resampling.BILINEAR), np.float32)
+        scored = np.ones(shape, dtype=bool)
     else:
         canvas = np.zeros(shape, dtype=np.float32)
+        scored = np.zeros(shape, dtype=bool)
         for heat, (top, left) in zip(maps, coords, strict=True):
             size_h, size_w = heat.shape
             canvas[top : top + size_h, left : left + size_w] = heat
-    canvas = np.clip(canvas, 0.0, None)
-    peak = float(canvas.max())
-    return canvas / peak if peak > 0 else canvas
+            scored[top : top + size_h, left : left + size_w] = True
+    low, high = float(canvas[scored].min()), float(canvas[scored].max())
+    out = np.zeros(shape, dtype=np.float32)
+    if high > low:
+        out[scored] = (canvas[scored] - low) / (high - low)
+    return out
 
 
 def colormap(heat: NDArray[np.float32]) -> NDArray[np.uint8]:

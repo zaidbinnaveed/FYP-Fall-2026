@@ -67,14 +67,20 @@ def test_gradcam_gives_one_map_per_patch(architecture: str) -> None:
     assert all(not p.requires_grad for p in loaded.module.parameters())  # type: ignore[union-attr]
 
 
-def test_stitch_places_maps_at_tile_coordinates_and_scales_to_one() -> None:
-    maps = [np.full((224, 224), 1.0, np.float32), np.full((224, 224), 3.0, np.float32)]
-    heat = explain.stitch(maps, [(0, 0), (224, 448)], "grid", (500, 700))
+def test_stitch_places_maps_at_tile_coordinates_and_min_max_scales() -> None:
+    maps = [
+        np.full((224, 224), 1.0, np.float32),
+        np.full((224, 224), 3.0, np.float32),
+        np.full((224, 224), 2.0, np.float32),
+    ]
+    heat = explain.stitch(maps, [(0, 0), (224, 448), (0, 224)], "grid", (500, 700))
     assert heat.shape == (500, 700)
-    assert heat.max() == pytest.approx(1.0)
-    assert heat[10, 10] == pytest.approx(1 / 3)
+    assert heat[10, 10] == pytest.approx(0.0)  # lowest scored value
+    assert heat[10, 300] == pytest.approx(0.5)
     assert heat[300, 500] == pytest.approx(1.0)
-    assert heat[10, 300] == 0.0  # not scored
+    assert heat[480, 10] == 0.0  # not scored
+    flat = explain.stitch([maps[0]], [(0, 0)], "grid", (300, 300))
+    assert not flat.any()  # no contrast -> no colour
     resized = explain.stitch([maps[0]], [(0, 0)], "resize", (300, 400))
     assert resized.shape == (300, 400)
 
