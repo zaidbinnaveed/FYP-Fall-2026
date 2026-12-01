@@ -54,6 +54,12 @@ class Settings(BaseSettings):
 
     # Internal services.
     inference_url: str = "http://inference:8001"
+    inference_timeout_seconds: float = Field(default=120.0, gt=0)
+    screening_upload_dir: str = ""
+    explanation_dir: str = ""
+    screening_max_upload_bytes: int = Field(default=20 * 1024 * 1024, gt=0)
+    explanation_url_ttl_seconds: int = Field(default=600, gt=0, le=600)
+    demo_outbox_file: str = ""
 
     # Worker.
     worker_poll_interval_seconds: int = Field(default=60, gt=0)
@@ -89,6 +95,7 @@ class Settings(BaseSettings):
     public_app_url: str = "http://localhost:5173"
     # OAuth client ID for Google sign-in; empty = Google sign-in is not configured.
     google_client_id: str = ""
+    maps_api_key: SecretStr = SecretStr("")
 
     @model_validator(mode="before")
     @classmethod

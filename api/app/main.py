@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import tempfile
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -14,6 +15,7 @@ from starlette.concurrency import run_in_threadpool
 from app import __version__
 from app.adapters.email import ConsoleEmailAdapter
 from app.adapters.google_identity import GoogleIdTokenVerifier
+from app.adapters.inference import HttpInferenceAdapter
 from app.adapters.llm import GroqLlmAdapter
 from app.adapters.storage import StorageAdapter
 from app.core.config import Settings, get_settings
@@ -23,9 +25,10 @@ from app.core.request_id import REQUEST_ID_HEADER, RequestIdMiddleware
 from app.core.time import utc_now
 from app.db.session import create_engine, create_schema, create_session_factory, ping
 from app.guardrails.rate_limit import SlidingWindowRateLimiter
-from app.routers import assistant, auth, health, users
+from app.routers import assistant, auth, health, screenings, users
 from app.services.assistant import AssistantService
 from app.services.assistant_knowledge import build_knowledge, default_docs_root
+from app.services.screening import ExplanationSigner, ScreeningService
 
 logger = logging.getLogger("app.main")
 
@@ -73,7 +76,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
     app.state.storage = storage
-    app.state.email = ConsoleEmailAdapter()
+    app.state.email = ConsoleEmailAdapter(
+        Path(settings.demo_outbox_file) if settings.demo_outbox_file else None
+    )
+    upload_dir = (
+        Path(settings.screening_upload_dir)
+        if settings.screening_upload_dir
+        else Path(tempfile.gettempdir()) / "oscc-screenings"
+    )
+    app.state.screening_service = ScreeningService(
+        inference=HttpInferenceAdapter(settings.inference_url, settings.inference_timeout_seconds),
+        upload_dir=upload_dir,
+        explanation_dir=Path(settings.explanation_dir) if settings.explanation_dir else None,
+        max_bytes=settings.screening_max_upload_bytes,
+        signer=ExplanationSigner(
+            settings.jwt_secret.get_secret_value().encode(), settings.explanation_url_ttl_seconds
+        ),
+    )
     app.state.google_verifier = (
         GoogleIdTokenVerifier(settings.google_client_id) if settings.google_client_id else None
     )
@@ -108,6 +127,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.include_router(health.router)
     app.include_router(assistant.router)
+    app.include_router(screenings.router)
     app.include_router(auth.router)
     app.include_router(users.router)
     return app
