@@ -39,12 +39,14 @@ def test_healthz(client: TestClient) -> None:
     assert uuid.UUID(response.headers["X-Request-ID"]).version == 4
 
 
-def test_readyz_reports_no_models_in_d0(client: TestClient) -> None:
+def test_readyz_reports_no_models_loaded_at_start(client: TestClient) -> None:
     assert client.get("/readyz").json() == {"status": "ready", "models_loaded": 0}
 
 
 def test_unknown_route_uses_envelope(client: TestClient) -> None:
-    response = client.post("/internal/infer", json={}, headers={"X-Request-ID": "trace-00000042"})
+    response = client.post(
+        "/internal/no-such-route", json={}, headers={"X-Request-ID": "trace-00000042"}
+    )
     assert response.status_code == 404
     body = response.json()
     assert set(body) == ENVELOPE_KEYS
