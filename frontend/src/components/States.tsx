@@ -2,7 +2,6 @@ import { CircleAlert, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { strings } from '../strings';
 
-/** Skeleton placeholder while data loads; the hidden text keeps the state readable by screen readers. */
 export function Skeleton({
   lines = 3,
   label = strings.loading,
@@ -35,7 +34,6 @@ export function ErrorState({ onRetry }: { onRetry?: () => void }) {
   );
 }
 
-/** Empty result. `role="status"` so the change is announced when a filter empties the list. */
 export function EmptyState({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
   return (
     <div className="state state--empty" role="status">

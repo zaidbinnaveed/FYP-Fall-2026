@@ -94,3 +94,15 @@ def test_overlay_png_is_written_and_capped(tmp_path: Path) -> None:
         assert max(image.size) == explain.MAX_SIDE
     zero = explain.overlay(rgb[:10, :10], np.zeros((10, 10), np.float32))
     assert np.array_equal(zero, rgb[:10, :10])  # no heat -> image unchanged
+
+
+def test_robust_scaling_keeps_one_outlier_from_washing_out_rollout_maps() -> None:
+    rng = np.random.default_rng(0)
+    patch = rng.uniform(0.0, 0.1, size=(224, 224)).astype(np.float32)
+    patch[0, 0] = 50.0
+    plain = explain.stitch([patch], [(0, 0)], "grid", (224, 224))
+    robust = explain.stitch([patch], [(0, 0)], "grid", (224, 224), robust=True)
+    assert float(np.median(plain)) < 0.01
+    assert float(np.mean(robust > 0.25)) > 0.3
+    assert float(robust.max()) <= 1.0
+    assert float(robust.min()) >= 0.0

@@ -1,16 +1,6 @@
-/**
- * Screening outcome mapping (SRS Appendix B, CLAUDE.md section 3).
- *
- *   oscc_suspected  if p ≥ τ + m
- *   inconclusive    if τ − m ≤ p < τ + m
- *   non_oscc        if p < τ − m
- *
- * The bounds are computed as `tau + margin` and `tau - margin`, exactly as written in the rule.
- */
 export const OUTCOMES = ['oscc_suspected', 'inconclusive', 'non_oscc'] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
-/** Default inconclusive margin m (plan decision O3). */
 export const DEFAULT_MARGIN = 0.05;
 
 function assertUnitInterval(name: string, value: number): void {

@@ -8,7 +8,6 @@ export interface ToastApi {
 
 export const ToastContext = createContext<ToastApi>({ show: () => undefined });
 
-/** Shows a short confirmation (see `ToastProvider`). */
 export function useToast(): ToastApi {
   return useContext(ToastContext);
 }

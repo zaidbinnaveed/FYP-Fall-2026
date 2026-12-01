@@ -1,23 +1,14 @@
-/**
- * User-facing strings, kept in one place so they can be edited (or localized to Urdu) later.
- *
- * Medical wording rules (CLAUDE.md section 3, SRS Appendix B):
- * - `outcomeText` is copied VERBATIM from SRS Appendix B. Do not reword it.
- * - The non-diagnostic disclaimer appears on every result and on the chatbot screen (NFR-SAF-01).
- * - No text here may give a diagnosis, a dose, or advice to stop or change medication.
- */
 import type { Outcome } from './domain/outcome';
 
 export const strings = {
   appName: 'OSCC Health Intelligence',
   skipToContent: 'Skip to main content',
-  demoBanner: 'Demo mode — sample data, not a medical device',
+  demoBanner: 'Demo mode — research prototype, not a medical device',
   primaryNavLabel: 'Main',
   flowLabel: 'Screening steps',
   footer:
-    'Research prototype (FAST-NU Karachi final year project). Not a medical device. Every number in this demo is sample data unless it says "Results from run folders".',
+    'Research prototype (FAST-NU Karachi final year project). Not a medical device and not a diagnosis. Research numbers show their source; sample data is labelled.',
 
-  // Navigation and flow steps
   nav: {
     screening: 'Screening',
     research: 'Research results',
@@ -36,19 +27,15 @@ export const strings = {
   signedInAs: (name: string) => `Signed in as ${name} (demo)`,
   logOut: 'Log out',
 
-  // Disclaimer (NFR-SAF-01). Based on the SRS constraint "a research prototype and screening aid;
-  // it is not a medical device and must not be used for clinical decisions".
   disclaimerHeading: 'Important',
   disclaimer:
     'This is a research prototype and screening aid. It is not a medical device and does not give a diagnosis. Do not use it to make clinical decisions; always consult a qualified doctor.',
 
-  // Data sources (report JSON vs fixtures)
   sourceReport: 'Results from run folders',
   sourceSample: 'Sample data — not real results',
   reportGeneratedAt: (when: string) => `Report generated ${when} (PKT)`,
   loading: 'Loading…',
 
-  // Home
   homeHeading: 'OSCC Health Intelligence',
   homeIntro:
     'This demo shows the planned screens of the system: screening of H&E oral histopathology images, comparison of models, nearest hospitals, treatment reminders and an administrator benchmark.',
@@ -57,7 +44,6 @@ export const strings = {
   homeStart: 'Start the demo (log in)',
   homeSkipLogin: 'Go straight to upload',
 
-  // Login / Register (UC-USR-01, UC-USR-02) — mock
   loginHeading: 'Log in',
   registerHeading: 'Register',
   authDemoNote:
@@ -71,7 +57,6 @@ export const strings = {
   haveAccount: 'Already registered?',
   demoUserName: 'Demo user',
 
-  // Upload (UC-SCR-01)
   uploadHeading: 'Upload an H&E image',
   uploadIntro:
     'Choose an image file or one of the sample cases. In this demo the file never leaves your browser and no model is run.',
@@ -85,7 +70,6 @@ export const strings = {
   samplesHeading: 'Or choose a sample case',
   sampleChoose: (title: string) => `Use ${title}`,
 
-  // Result (UC-SCR-02)
   resultHeading: 'Screening result',
   resultNotFound: 'This sample case does not exist.',
   resultFromSample: (title: string) =>
@@ -106,7 +90,6 @@ export const strings = {
   compareLink: 'Compare models for this case',
   newScreening: 'Screen another image',
 
-  // Outcomes. `outcomeLabel` is a short label shown with the icon; `outcomeText` is SRS Appendix B verbatim.
   outcomeLabel: {
     oscc_suspected: 'OSCC suspected',
     inconclusive: 'Inconclusive',
@@ -124,7 +107,6 @@ export const strings = {
     non_oscc: 'p < τ − m',
   } satisfies Record<Outcome, string>,
 
-  // Compare (UC-SCR-03)
   compareHeading: 'Compare models',
   researchHeading: 'Research results',
   researchIntro:
@@ -152,7 +134,6 @@ export const strings = {
   tabularNote:
     'Tabular models use a different input (a table of features, not an image), so they have no prediction for an image case.',
 
-  // Hospitals (UC-HOS-01..03) — fictional
   hospitalsHeading: 'Nearest hospitals',
   hospitalsDemoNote:
     'Demo: all hospitals, addresses and distances below are fictional. No location is read from your device.',
@@ -173,7 +154,6 @@ export const strings = {
   noHospitals: 'No hospitals match the selected facility types.',
   continueToSupport: 'Continue to support',
 
-  // Treatment plan and reminders (UC-MED-01..03)
   treatmentHeading: 'Treatment plan and medication reminders',
   treatmentNote:
     'Reminders only repeat what you entered from your prescription. This app never suggests a dose and never advises starting, stopping or changing a medicine — ask your doctor or pharmacist.',
@@ -204,7 +184,6 @@ export const strings = {
   colTime: 'Time',
   colAction: 'Action',
 
-  // Admin (UC-ADM-03)
   adminHeading: 'Admin benchmark and model registry',
   adminNote:
     'Demo: in the real system only administrators see this page. Registry statuses here are sample data.',
@@ -222,7 +201,6 @@ export const strings = {
     'dummy-v0 is the demo model the screens are built against; it has no real weights and no metrics.',
   reportNotes: 'Report notes',
 
-  // Support / chatbot placeholder (UC-CHT-01)
   supportHeading: 'Support',
   chatbotHeading: 'Patient-support assistant',
   chatbotBody:
@@ -231,8 +209,8 @@ export const strings = {
     'If you are worried about a symptom or a result, please speak to a doctor or visit a hospital.',
   treatmentLink: 'Treatment plan and reminders',
 
-  // Shell, menus and shared states (UI refinement, Dec 2026)
-  bannerDetail: 'Numbers marked “Results from run folders” come from the real research report.',
+  bannerDetail:
+    'Research numbers are marked “Results from run folders”; anything marked “Sample data” is illustrative.',
   menuOpen: 'Open menu',
   menuClose: 'Close menu',
   navPatientGroup: 'Patient',
@@ -244,7 +222,6 @@ export const strings = {
   tableRegion: (name: string) => `${name}, scrollable table`,
   notificationsLabel: 'Notifications',
 
-  // Home feature cards
   homeFeatures: [
     {
       title: 'Screening',
@@ -260,7 +237,6 @@ export const strings = {
     },
   ],
 
-  // Upload drop zone
   dropTitle: 'Drag and drop an H&E image here',
   dropOr: 'or',
   browseFiles: 'Browse files',
@@ -272,7 +248,6 @@ export const strings = {
       ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
       : `${Math.max(1, Math.round(bytes / 1024))} KB`,
 
-  // Result card
   bandHeading: 'Where p falls on the 0–1 scale',
   bandZone: { low: 'below τ − m', mid: 'τ − m to τ + m', high: 'τ + m and above' },
   bandSummary: (p: string, tau: string, m: string) =>
@@ -280,7 +255,6 @@ export const strings = {
   explanationCaption: 'Grad-CAM (CNNs) or attention rollout (ViT) — not available in the demo',
   nextStepsHeading: 'Next steps',
 
-  // Compare
   chartHeading: 'AUC-ROC with 95% CI (test set)',
   chartAxisNote: (lo: string) =>
     `The axis starts at ${lo} so the differences are visible; whiskers show the 95% CI.`,
@@ -288,7 +262,6 @@ export const strings = {
   groupTabular: 'Tabular models (feature table)',
   latencyUnit: { image: 'per 224 px patch', tabular: 'per feature row' },
 
-  // Admin dashboard
   kpiBestAuc: 'Best test AUC-ROC',
   kpiModels: 'Models with results',
   kpiModelsValue: (n: number, total: number) => `${n} of ${total}`,
@@ -305,17 +278,14 @@ export const strings = {
   runFolderLabel: 'Run folder',
   versionLabel: 'Version',
 
-  // Hospitals
   directions: 'Directions',
   directionsToast: (name: string) =>
     `Directions are not available in the demo: ${name} is fictional.`,
 
-  // Treatment
   toastAdded: (name: string) => `Added “${name}” to your plan.`,
   toastStatus: (status: string, name: string, time: string) => `${name} at ${time}: ${status}.`,
   adherencePercent: (pct: number) => `${pct}% taken`,
 
-  // Support
   chatbotStatus:
     'Guarded: it never gives a diagnosis, a dose or advice to change medication, and images are never sent to it. Added for FYP-I by the team on 1 Dec 2026 (errata E18), pending the supervisor’s confirmation.',
   openAssistant: 'Open the assistant',
@@ -469,7 +439,6 @@ export const strings = {
     } as Record<string, string>,
   },
 
-  // Not found
   notFoundHeading: 'Page not found',
   notFoundBody: 'The page you asked for does not exist.',
   backHome: 'Go to the home page',

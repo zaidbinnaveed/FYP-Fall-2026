@@ -1,8 +1,3 @@
-/**
- * Loads the research report produced by `oscc-ml report` (copied to `public/report/summary.json`
- * by `npm run sync-report`). When it is missing or malformed, sample fixtures are used and the UI
- * says so ("Sample data — not real results").
- */
 import { sampleBenchmarkRows } from '../fixtures/models';
 import type { Benchmark, BenchmarkRow, ReportContext } from './types';
 
@@ -48,7 +43,6 @@ function parseRow(raw: unknown): BenchmarkRow | null {
   return row;
 }
 
-/** Returns `null` when the document does not have the summary.json shape. */
 export function parseReport(raw: unknown): Benchmark | null {
   if (!isRecord(raw) || !Array.isArray(raw.rows)) return null;
   const rows: BenchmarkRow[] = [];
@@ -81,7 +75,6 @@ export async function loadBenchmark(fetchImpl: typeof fetch = fetch): Promise<Be
   try {
     const response = await fetchImpl(REPORT_URL, { cache: 'no-store' });
     if (!response.ok) return sampleBenchmark();
-    // The dev server answers unknown paths with index.html; only accept JSON.
     const type = response.headers.get('content-type') ?? '';
     if (!type.includes('json')) return sampleBenchmark();
     return parseReport(await response.json()) ?? sampleBenchmark();
@@ -94,7 +87,6 @@ function count(value: unknown): number | null {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : null;
 }
 
-/** Returns `null` when the document does not have the context.json shape. */
 export function parseReportContext(raw: unknown): ReportContext | null {
   if (!isRecord(raw)) return null;
   const runs: Record<string, string> = {};

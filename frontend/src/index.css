@@ -1,10 +1,3 @@
-/*
- * Styles for the mock UI. Every colour, size, radius and shadow comes from the design tokens in
- * src/theme.ts (CSS custom properties). Breakpoints: 1100px (wide layouts), 960px (header menu),
- * 640px (phones).
- */
-
-/* ---------- Base ---------- */
 *,
 *::before,
 *::after {
@@ -145,7 +138,6 @@ main:focus {
   gap: var(--space-4);
 }
 
-/* ---------- Demo banner ---------- */
 .demo-banner {
   background: var(--color-banner-background);
   color: var(--color-banner-text);
@@ -177,7 +169,6 @@ main:focus {
   margin-right: var(--space-2);
 }
 
-/* ---------- Header ---------- */
 .site-header {
   position: sticky;
   top: 0;
@@ -397,7 +388,6 @@ main:focus {
   }
 }
 
-/* ---------- Page ---------- */
 .page {
   flex: 1;
   padding-top: var(--space-8);
@@ -444,7 +434,6 @@ main:focus {
   margin: 0;
 }
 
-/* ---------- Flow steps ---------- */
 .flow {
   margin-bottom: var(--space-6);
 }
@@ -523,7 +512,6 @@ main:focus {
   }
 }
 
-/* ---------- Buttons ---------- */
 .btn,
 .icon-button {
   font: inherit;
@@ -628,7 +616,6 @@ main:focus {
   margin-top: var(--space-6);
 }
 
-/* ---------- Forms ---------- */
 .field {
   display: flex;
   flex-direction: column;
@@ -683,7 +670,6 @@ main:focus {
   font-size: var(--text-sm);
 }
 
-/* Drop zone: the real file input covers the zone (click or drop), invisible but focusable. */
 .dropzone {
   position: relative;
   display: flex;
@@ -780,7 +766,6 @@ main:focus {
   white-space: nowrap;
 }
 
-/* ---------- Cards ---------- */
 .card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -846,7 +831,6 @@ main:focus {
   margin: var(--space-8) auto;
 }
 
-/* ---------- Badges, source markers, outcomes ---------- */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -963,7 +947,6 @@ main:focus {
   border-color: var(--color-non-oscc-border);
 }
 
-/* ---------- Notice (disclaimer) ---------- */
 .notice {
   display: flex;
   gap: var(--space-3);
@@ -987,7 +970,6 @@ main:focus {
   color: var(--color-notice-border);
 }
 
-/* ---------- Tables ---------- */
 .table-wrap {
   overflow-x: auto;
   border: 1px solid var(--color-border);
@@ -1127,7 +1109,6 @@ main:focus {
   flex-wrap: nowrap;
 }
 
-/* ---------- States ---------- */
 .skeleton-block {
   display: flex;
   flex-direction: column;
@@ -1198,7 +1179,6 @@ main:focus {
   background: var(--color-error-background);
 }
 
-/* ---------- Toasts ---------- */
 .toast-region {
   position: fixed;
   right: var(--space-6);
@@ -1241,7 +1221,6 @@ main:focus {
   flex: none;
 }
 
-/* ---------- Home ---------- */
 .hero {
   max-width: 48rem;
   margin-bottom: var(--space-8);
@@ -1270,7 +1249,6 @@ main:focus {
   flex: none;
 }
 
-/* ---------- Auth ---------- */
 .auth-card {
   max-width: 26rem;
   margin: var(--space-4) auto;
@@ -1287,7 +1265,6 @@ main:focus {
   text-align: center;
 }
 
-/* ---------- Upload ---------- */
 .upload-layout {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -1325,7 +1302,6 @@ main:focus {
   color: var(--color-primary);
 }
 
-/* ---------- Result ---------- */
 .result-layout {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -1405,7 +1381,6 @@ main:focus {
   font-weight: var(--weight-regular);
 }
 
-/* Confidence band */
 .band {
   margin: 0;
 }
@@ -1538,7 +1513,6 @@ main:focus {
   border-radius: var(--radius-sm);
 }
 
-/* Explanation map frame */
 .image-frame {
   margin: 0;
 }
@@ -1589,7 +1563,6 @@ main:focus {
   margin-left: auto;
 }
 
-/* ---------- Compare ---------- */
 .metrics-layout {
   display: grid;
   grid-template-columns: 1fr;
@@ -1658,7 +1631,6 @@ main:focus {
   color: var(--color-text-muted);
 }
 
-/* ---------- Admin ---------- */
 .sources {
   display: flex;
   flex-wrap: wrap;
@@ -1747,7 +1719,6 @@ main:focus {
   font-size: var(--text-base);
 }
 
-/* ---------- Hospitals ---------- */
 .toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -1866,7 +1837,6 @@ main:focus {
   margin-top: auto;
 }
 
-/* ---------- Treatment ---------- */
 .treatment-layout {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
@@ -1902,7 +1872,6 @@ main:focus {
   font-weight: var(--weight-bold);
 }
 
-/* ---------- Support ---------- */
 .coming-soon {
   display: flex;
   flex-direction: column;
@@ -1953,7 +1922,6 @@ main:focus {
   flex: none;
 }
 
-/* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
   .kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

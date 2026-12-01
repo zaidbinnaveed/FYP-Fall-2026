@@ -1,9 +1,3 @@
-/**
- * SAMPLE DATA — NOT REAL RESULTS.
- *
- * Fixed sample cases for the demo screening flow. No image is analysed: each case has preset
- * probabilities so that the three outcome bands (SRS Appendix B) can be shown.
- */
 import type { SampleCase } from '../api/types';
 
 export const sampleCases: SampleCase[] = [
@@ -24,7 +18,6 @@ export const sampleCases: SampleCase[] = [
   },
 ];
 
-/** Sample probabilities per case and per image model (architecture key). */
 export const sampleProbabilities: Record<string, Record<string, number>> = {
   'case-a': {
     dummy: 0.91,

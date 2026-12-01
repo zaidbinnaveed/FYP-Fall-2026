@@ -1,19 +1,4 @@
 #!/usr/bin/env node
-/**
- * Copies the research report written by `oscc-ml report` into the static site so the UI shows
- * real numbers ("Results from run folders") instead of sample data.
- *
- *   npm run sync-report                                   # ../ml_research/runs/report/summary.json
- *   npm run sync-report -- <summary.json>                 # another summary.json (e.g. imported results)
- *   npm run sync-report -- <summary.json> --runs <runs dir> --dataset <extraction.json>
- *
- * `--runs` adds the run folder name of each model (`<UTC timestamp>_<architecture>_<seed>`, the
- * newest per architecture; folders with a suffix such as `_mag` are ignored) and `--dataset` adds
- * the image counts per split (from `oscc-ml tabular-extract`'s extraction.json). Both go to
- * `public/report/context.json`. Nothing is computed or typed by hand: the values are copied.
- *
- * Without a report nothing is copied and the app keeps using clearly labelled sample data.
- */
 import {
   copyFileSync,
   existsSync,

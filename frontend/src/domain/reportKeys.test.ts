@@ -4,11 +4,6 @@ import type { Benchmark } from '../api/types';
 import { sampleBenchmarkRows, sampleRegistry } from '../fixtures/models';
 import { groupByInput, mergeRegistryWithBenchmark } from './benchmark';
 
-/**
- * Architecture keys written by `oscc-ml report` in summary.json (FYP-I report, 30 Nov 2026:
- * `package.json` "models"). U1: the registry must use the same keys, or every model the report
- * lists appears twice (once "not yet run", once with numbers).
- */
 const REPORT_ARCHITECTURES = [
   'resnet50',
   'efficientnet_b0',

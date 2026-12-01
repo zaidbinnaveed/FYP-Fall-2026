@@ -16,7 +16,6 @@ describe('Admin benchmark and model registry (UC-ADM-03, mock)', () => {
     const active = within(table)
       .getByRole('rowheader', { name: /Demo model/ })
       .closest('tr');
-    // Registry status column and the Active column both say "Active".
     expect(within(defined(active)).getAllByText(strings.activeYes)).toHaveLength(2);
     for (const col of [
       strings.colModel,
@@ -119,7 +118,6 @@ describe('Admin dashboard with the real report shape (U1, U2, U3)', () => {
     expect(screen.getByText(strings.kpiDataset).closest('.kpi')).toHaveTextContent(
       'train 6 · val 2 · test 2',
     );
-    // Registry status is marked as sample data outside the table; metrics are from the report.
     expect(screen.getByText(strings.registrySampleChip)).toBeVisible();
     await expectNoAxeViolations();
   });

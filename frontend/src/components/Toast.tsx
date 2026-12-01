@@ -9,7 +9,6 @@ interface ToastItem {
   tone: ToastTone;
 }
 
-/** Short confirmations for user actions. A polite live region announces them to screen readers. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const nextId = useRef(1);

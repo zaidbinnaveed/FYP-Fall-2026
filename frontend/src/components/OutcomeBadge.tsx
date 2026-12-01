@@ -2,7 +2,6 @@ import { CircleCheck, CircleHelp, TriangleAlert } from 'lucide-react';
 import type { Outcome } from '../domain/outcome';
 import { strings } from '../strings';
 
-/** Decorative icon; the meaning is always carried by the visible text label next to it. */
 export function OutcomeIcon({ outcome, size = 20 }: { outcome: Outcome; size?: number }) {
   const common = {
     size,
@@ -22,7 +21,6 @@ export function OutcomeIcon({ outcome, size = 20 }: { outcome: Outcome; size?: n
   }
 }
 
-/** Outcome shown as icon + text label (never colour alone). */
 export function OutcomeBadge({
   outcome,
   size = 'md',

@@ -1,7 +1,3 @@
-/**
- * EXAMPLE DATA. A treatment plan as a user might have entered it from a prescription.
- * The app never generates dose text; `doseAsEntered` stands for what the user typed.
- */
 import type { Adherence, PlanEntry, Reminder } from '../api/types';
 
 export const examplePlan: PlanEntry[] = [

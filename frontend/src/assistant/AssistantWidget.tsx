@@ -107,9 +107,9 @@ export function AssistantWidget() {
         className="assistant-fab"
         onClick={() => setOpen(true)}
         aria-label={t.open}
+        title={t.open}
       >
         <MessageCircle aria-hidden="true" size={24} />
-        <span className="assistant-fab-label">{t.open}</span>
       </button>
     );
   }

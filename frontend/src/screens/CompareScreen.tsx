@@ -53,7 +53,6 @@ function MetricRows({ models }: { models: ModelWithMetrics[] }) {
   ));
 }
 
-/** UC-SCR-03: CNN, ViT and tabular models side by side. */
 export function CompareScreen() {
   const registry = useQuery({ queryKey: ['registry'], queryFn: () => api.getRegistry() });
   const benchmark = useQuery({ queryKey: ['benchmark'], queryFn: () => api.getBenchmark() });

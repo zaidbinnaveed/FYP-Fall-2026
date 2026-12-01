@@ -197,10 +197,11 @@ class InferenceService:
         explanation_ms: int | None = None
         if explain_path is not None and not spec.is_dummy:
             explain_started = time.perf_counter()
+            rollout = maps is not None
             if maps is None:
                 maps = engine.gradcam(loaded, tiles.patches, self.settings.explain_batch_size)
             if maps is not None:
-                heat = explain.stitch(maps, tiles.coords, tiles.mode, rgb.shape[:2])
+                heat = explain.stitch(maps, tiles.coords, tiles.mode, rgb.shape[:2], robust=rollout)
                 explanation_uri = explain.save_overlay(rgb, heat, explain_path).as_uri()
             explanation_ms = _ms(explain_started)
         return Prediction(

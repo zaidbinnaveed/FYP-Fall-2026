@@ -19,7 +19,6 @@ const STATUS_TONE: Record<ReminderStatus, string> = {
   missed: 'danger',
 };
 
-/** UC-MED-01..03 (mock): the plan only repeats what the user entered; no dose advice. */
 export function TreatmentScreen() {
   const plan = useQuery({ queryKey: ['plan'], queryFn: () => api.getTreatmentPlan() });
   const reminders = useQuery({ queryKey: ['reminders'], queryFn: () => api.getReminders() });

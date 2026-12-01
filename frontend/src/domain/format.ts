@@ -1,5 +1,3 @@
-/** Display helpers. Timestamps are stored in UTC and displayed in PKT (CLAUDE.md section 3). */
-
 const PKT = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Karachi',
   year: 'numeric',
@@ -40,7 +38,6 @@ export function formatParams(count: number | null | undefined): string | null {
   return String(count);
 }
 
-/** Deterministic, non-cryptographic string hash (used only to pick a demo fixture by file name). */
 export function stableHash(text: string): number {
   let hash = 0;
   for (const char of text) {

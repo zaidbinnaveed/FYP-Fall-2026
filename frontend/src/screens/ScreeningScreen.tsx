@@ -247,9 +247,9 @@ export function ScreeningScreen() {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const offered = (models.data ?? []).filter(
-    (m) => m.architecture === 'vit_b_16' || m.architecture === 'efficientnet_b0',
-  );
+  const offered = (models.data ?? [])
+    .filter((m) => m.architecture === 'vit_b_16' || m.architecture === 'efficientnet_b0')
+    .sort((a, b) => Number(b.is_default) - Number(a.is_default));
   const defaultModel = offered.find((m) => m.is_default) ?? offered[0] ?? null;
   const selected = offered.find((m) => m.model_version_id === choice) ?? defaultModel;
   const prediction =

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 
-/** Page title, lead text and optional actions; sets the document title too. */
 export function PageHeader({
   title,
   documentTitle,

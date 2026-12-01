@@ -3,10 +3,6 @@ import type { DataSource } from '../api/types';
 import { formatPkt } from '../domain/format';
 import { strings } from '../strings';
 
-/**
- * Says where numbers come from: the research report (run folders) or sample fixtures. Styled as a
- * neutral data-source tag, never in outcome colours (U8).
- */
 export function SourceBadge({
   source,
   generatedAt = null,
@@ -14,7 +10,6 @@ export function SourceBadge({
 }: {
   source: DataSource;
   generatedAt?: string | null;
-  /** Overrides the sample text (used for the registry marker on the admin page). */
   label?: string;
 }) {
   if (source === 'report') {

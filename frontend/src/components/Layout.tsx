@@ -28,7 +28,6 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   [paths.admin]: ChartColumn,
 };
 
-/** Upload → Result → Hospitals → Support. Rendered only on the pages of the guided flow. */
 function FlowSteps() {
   const { pathname } = useLocation();
   if (!isFlowPath(pathname)) return null;

@@ -1,11 +1,3 @@
-/**
- * SAMPLE DATA — NOT REAL RESULTS.
- *
- * Model registry and benchmark numbers used when `public/report/summary.json` is absent.
- * They exist only so the screens can be reviewed. The UI labels every place they appear with
- * "Sample data — not real results". Real numbers come only from `oscc-ml report`
- * (see `npm run sync-report`).
- */
 import type { BenchmarkRow, RegistryModel } from '../api/types';
 
 export const DEMO_MODEL_VERSION = 'dummy-v0';
@@ -77,7 +69,6 @@ export const sampleRegistry: RegistryModel[] = [
   },
 ];
 
-/** Sample thresholds τ (per model) and the demo model's τ. */
 export const sampleThresholds: Record<string, number> = {
   dummy: 0.5,
   resnet50: 0.42,

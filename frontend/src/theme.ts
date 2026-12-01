@@ -1,15 +1,5 @@
-/**
- * Design tokens: the single source of colours, type, spacing, radii and shadows. `applyTheme()`
- * writes them as CSS custom properties on the document root (`--color-…`, `--space-…`,
- * `--text-…`, `--radius-…`, `--shadow-…`); `index.css` uses only these variables.
- *
- * Contrast: every text/background pair below meets WCAG 2.1 AA (≥ 4.5:1 for text, ≥ 3:1 for
- * input borders and focus rings). Change colours in pairs and re-run the Playwright axe check.
- * Outcome colours never carry meaning alone: every outcome also has a text label and an icon.
- */
 export const theme = {
   color: {
-    // Neutrals (slate)
     text: '#0f172a',
     textMuted: '#475569',
     background: '#f4f7f9',
@@ -17,7 +7,6 @@ export const theme = {
     surfaceSunken: '#eef2f6',
     border: '#d6dee7',
     borderStrong: '#7b8899',
-    // Brand: deep teal primary, indigo accent
     primary: '#0f766e',
     primaryHover: '#115e59',
     primarySoft: '#e3f3f1',
@@ -25,24 +14,20 @@ export const theme = {
     accent: '#4338ca',
     accentSoft: '#eef0ff',
     focus: '#4338ca',
-    // Demo banner: slim and calm
     bannerBackground: '#fdf6e3',
     bannerText: '#5f4500',
     bannerBorder: '#ecd9a4',
-    // Data-source markers (kept visually distinct from medical outcomes)
     sampleBackground: '#f1f5f9',
     sampleText: '#334155',
     sampleBorder: '#7b8899',
     reportBackground: '#e8f6ee',
     reportText: '#14532d',
     reportBorder: '#9fd5b6',
-    // Calm notice (disclaimer)
     noticeBackground: '#eef6f7',
     noticeText: '#123f3c',
     noticeBorder: '#0f766e',
     errorText: '#b42318',
     errorBackground: '#fef3f2',
-    // Outcomes
     suspectedBackground: '#fff1f2',
     suspectedText: '#9f1239',
     suspectedBorder: '#f6b8c3',
@@ -70,7 +55,6 @@ export const theme = {
     '3xl': '1.875rem',
   },
   weight: { regular: '400', medium: '500', semibold: '600', bold: '700' },
-  // 4 px grid
   space: {
     '1': '0.25rem',
     '2': '0.5rem',

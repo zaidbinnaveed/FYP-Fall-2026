@@ -1,8 +1,3 @@
-/**
- * FICTIONAL DATA. These are not real hospitals: names, addresses and distances are invented for
- * the demo. Real hospital records are curated separately (SDS Appendix C) and are never placed here.
- * No phone numbers are included on purpose.
- */
 import type { Hospital } from '../api/types';
 
 export const demoHospitals: Hospital[] = [

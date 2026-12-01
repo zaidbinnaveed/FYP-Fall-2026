@@ -5,11 +5,6 @@ function pct(x: number): string {
   return `${Math.min(100, Math.max(0, x * 100))}%`;
 }
 
-/**
- * Where p falls relative to the Appendix B bands: below τ − m, τ − m to τ + m, τ + m and above.
- * The picture is decorative; the same information is given as text (the facts list and the
- * accessible label of this figure).
- */
 export function ConfidenceBand({
   probability,
   tau,

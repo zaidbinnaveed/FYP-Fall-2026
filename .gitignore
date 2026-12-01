@@ -56,3 +56,8 @@ Thumbs.db
 desktop.ini
 
 .claude/worktrees/
+
+# Google OAuth client files (contain a client secret) and the raw vendor zip
+infrastructure/client_secret_*.json
+client_secret_*.json
+vendor_ui/

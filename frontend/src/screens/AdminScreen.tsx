@@ -25,7 +25,6 @@ function ciText(row: BenchmarkRow | null): string {
   return lo && hi ? `[${lo}, ${hi}]` : strings.notApplicable;
 }
 
-/** UC-ADM-03 (mock): model registry with benchmark metrics; shows which model is active. */
 export function AdminScreen() {
   const registry = useQuery({ queryKey: ['registry'], queryFn: () => api.getRegistry() });
   const benchmark = useQuery({ queryKey: ['benchmark'], queryFn: () => api.getBenchmark() });

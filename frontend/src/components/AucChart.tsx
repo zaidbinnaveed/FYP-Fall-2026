@@ -9,10 +9,6 @@ const PLOT_W = 420;
 const PAD_TOP = 8;
 const AXIS_H = 26;
 
-/**
- * Horizontal AUC-ROC chart with 95% CI whiskers, drawn from the same rows as the table (no new
- * numbers). The table next to it carries the values for screen readers; the chart is a summary.
- */
 export function AucChart({ models }: { models: ModelWithMetrics[] }) {
   const rows = models.filter((m) => hasMetrics(m.row));
   if (rows.length === 0) return null;

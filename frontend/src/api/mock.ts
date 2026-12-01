@@ -1,7 +1,3 @@
-/**
- * Mock implementation of the API. Everything comes from `src/fixtures/`; nothing leaves the browser.
- * Replace `mockApi` with a real HTTP client implementing `Api` when the backend exists.
- */
 import { classifyOutcome, DEFAULT_MARGIN } from '../domain/outcome';
 import { stableHash } from '../domain/format';
 import { demoHospitals } from '../fixtures/hospitals';

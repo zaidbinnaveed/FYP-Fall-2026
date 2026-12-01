@@ -25,8 +25,13 @@ def stitch(
     coords: list[tuple[int, int]],
     mode: str,
     shape: tuple[int, int],
+    robust: bool = False,
 ) -> NDArray[np.float32]:
-    """H x W map in [0, 1] from patch maps at (top, left) ``coords``."""
+    """H x W map in [0, 1] from patch maps at (top, left) ``coords``.
+
+    ``robust`` (attention rollout) scales between the 50th and 99.5th percentile of the scored
+    area instead of min-max, so one outlier patch does not wash out the rest of the map.
+    """
     height, width = shape
     if not maps:
         return np.zeros(shape, dtype=np.float32)
@@ -41,10 +46,14 @@ def stitch(
             size_h, size_w = heat.shape
             canvas[top : top + size_h, left : left + size_w] = heat
             scored[top : top + size_h, left : left + size_w] = True
-    low, high = float(canvas[scored].min()), float(canvas[scored].max())
+    values = canvas[scored]
+    if robust:
+        low, high = float(np.percentile(values, 50)), float(np.percentile(values, 99.5))
+    else:
+        low, high = float(values.min()), float(values.max())
     out = np.zeros(shape, dtype=np.float32)
     if high > low:
-        out[scored] = (canvas[scored] - low) / (high - low)
+        out[scored] = np.clip((values - low) / (high - low), 0.0, 1.0)
     return out
 
 

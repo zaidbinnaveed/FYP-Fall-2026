@@ -21,7 +21,7 @@ describe('user-facing wording (SRS Appendix B, CLAUDE.md safety rules)', () => {
   });
 
   it('shows the required demo banner text', () => {
-    expect(strings.demoBanner).toBe('Demo mode — sample data, not a medical device');
+    expect(strings.demoBanner).toBe('Demo mode — research prototype, not a medical device');
   });
 
   it('contains no dose amounts anywhere in strings or the example plan', () => {
