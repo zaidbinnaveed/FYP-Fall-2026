@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import uuid
@@ -10,6 +11,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from inference_service.config import Settings
 from inference_service.main import create_app
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -74,6 +76,22 @@ def test_access_log_is_json(capsys: pytest.CaptureFixture[str], client: TestClie
     assert access
     assert access[-1]["request_id"] == "trace-00000099"
     assert access[-1]["service"] == "inference"
+
+
+def test_every_setting_is_documented_in_env_example() -> None:
+    """CLAUDE.md: every variable must be listed in infrastructure/.env.example."""
+    example = (ROOT.parent / "infrastructure" / ".env.example").read_text("utf-8")
+    documented = set(re.findall(r"^([A-Z][A-Z0-9_]*)=", example, re.MULTILINE))
+    required = {name.upper() for name in Settings.model_fields}
+    assert required <= documented, f"missing from .env.example: {sorted(required - documented)}"
+
+
+def test_empty_variables_count_as_unset(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MODEL_CHECKPOINT_DIR", "")
+    monkeypatch.setenv("EXPLANATION_DIR", "")
+    settings = Settings()
+    assert settings.model_checkpoint_dir is None
+    assert settings.explanation_dir is None
 
 
 def test_service_has_no_database_driver_loaded() -> None:
