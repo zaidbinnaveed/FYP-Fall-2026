@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
@@ -10,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from app.core.config import Settings, get_settings
 from app.main import create_app
+from tests.auth_support import AuthEnv, FakeGoogle, build_auth_env
 
 TEST_ENV = {
     "APP_ENV": "test",
@@ -26,6 +28,11 @@ TEST_ENV = {
     "WORKER_POLL_INTERVAL_SECONDS": "60",
     "WORKER_HEARTBEAT_FILE": "oscc-test-heartbeat",  # tests that write it use tmp_path
     "READINESS_TIMEOUT_SECONDS": "0.5",
+    "JWT_SECRET": "test-only-jwt-secret-0123456789abcdef",
+    "COOKIE_SECURE": "true",
+    "CORS_ALLOWED_ORIGINS": "http://localhost:5173",
+    "PUBLIC_APP_URL": "http://localhost:5173",
+    "GOOGLE_CLIENT_ID": "",
 }
 
 
@@ -59,3 +66,16 @@ def app(settings: Settings) -> FastAPI:
 def client(app: FastAPI) -> Iterator[TestClient]:
     with TestClient(app, raise_server_exceptions=False) as test_client:
         yield test_client
+
+
+@pytest.fixture
+def fake_google() -> FakeGoogle:
+    return FakeGoogle()
+
+
+@pytest.fixture
+def auth_env(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fake_google: FakeGoogle
+) -> Iterator[AuthEnv]:
+    """App on a fresh SQLite database with a frozen clock and a fake Google verifier."""
+    yield from build_auth_env(monkeypatch, tmp_path, fake_google)
