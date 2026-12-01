@@ -90,7 +90,7 @@ forbidden_modules = ["sqlalchemy", "asyncpg"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
-name = "Providers (storage SDK) are reached only through adapters"
+name = "Providers (storage SDK, HTTP client for the LLM) are reached only through adapters"
 type = "forbidden"
 source_modules = [
     "app.routers",
@@ -102,5 +102,5 @@ source_modules = [
     "app.core",
     "app.db",
 ]
-forbidden_modules = ["boto3", "botocore"]
+forbidden_modules = ["boto3", "botocore", "httpx"]
 allow_indirect_imports = true
