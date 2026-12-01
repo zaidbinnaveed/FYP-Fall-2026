@@ -56,6 +56,10 @@ packages = ["app"]
 module = ["app.db.migrations.*"]
 disallow_untyped_defs = false
 
+[[tool.mypy.overrides]]
+module = ["google.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
@@ -93,7 +97,7 @@ forbidden_modules = ["sqlalchemy", "asyncpg"]
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
-name = "Providers (storage SDK) are reached only through adapters"
+name = "Providers (storage SDK, Google identity) are reached only through adapters"
 type = "forbidden"
 source_modules = [
     "app.routers",
@@ -105,5 +109,5 @@ source_modules = [
     "app.core",
     "app.db",
 ]
-forbidden_modules = ["boto3", "botocore"]
+forbidden_modules = ["boto3", "botocore", "google", "requests"]
 allow_indirect_imports = true
