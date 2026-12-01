@@ -65,3 +65,23 @@ describe('Result (UC-SCR-02)', () => {
     await expectNoAxeViolations();
   });
 });
+
+describe('Result card (UI refinement)', () => {
+  it.each(CASES)(
+    '%s shows τ to 3 decimals, the band and the outcome accent',
+    async (id, outcome, p) => {
+      renderApp(`/result/${id}`);
+      const card = await screen.findByTestId('result-card');
+      expect(card).toHaveClass(`result-card--${outcome}`);
+      expect(screen.getByText(strings.thresholdLabel).nextElementSibling).toHaveTextContent(
+        /^0\.500$/,
+      );
+      const band = screen.getByRole('img', { name: /^Probability / });
+      expect(band).toHaveAccessibleName(strings.bandSummary(`${p}0`, '0.500', '0.050'));
+      // The "Sample data" tag is a neutral data-source marker, not styled as an outcome (U8).
+      const sample = screen.getByText(strings.sourceSample).closest('.source');
+      expect(sample).toHaveClass('source--sample');
+      expect(sample?.className).not.toMatch(/outcome/);
+    },
+  );
+});

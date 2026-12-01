@@ -1,8 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
+import { ArrowRight, Building2, MapPin, Navigation, SearchX } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api';
 import type { FacilityType } from '../api/types';
+import { PageHeader } from '../components/PageHeader';
+import { EmptyState, ErrorState, Skeleton } from '../components/States';
+import { useToast } from '../components/toastContext';
 import { paths } from '../navigation';
 import { strings } from '../strings';
 
@@ -12,6 +16,7 @@ const FACILITY_TYPES = Object.keys(strings.facilityType) as FacilityType[];
 export function HospitalsScreen() {
   const hospitals = useQuery({ queryKey: ['hospitals'], queryFn: () => api.getHospitals() });
   const [selected, setSelected] = useState<Set<FacilityType>>(new Set(FACILITY_TYPES));
+  const toast = useToast();
 
   function toggle(type: FacilityType) {
     setSelected((prev) => {
@@ -26,37 +31,58 @@ export function HospitalsScreen() {
 
   return (
     <>
-      <title>{`${strings.hospitalsHeading} — ${strings.appName}`}</title>
-      <h1>{strings.hospitalsHeading}</h1>
-      <p className="note">{strings.hospitalsDemoNote}</p>
-      <p>{strings.hospitalsLocation}</p>
+      <PageHeader
+        title={strings.hospitalsHeading}
+        documentTitle={`${strings.hospitalsHeading} — ${strings.appName}`}
+        lead={strings.hospitalsDemoNote}
+      />
 
-      <fieldset className="filters">
-        <legend>{strings.facilityFilterLegend}</legend>
-        {FACILITY_TYPES.map((type) => (
-          <label key={type} className="checkbox">
-            <input type="checkbox" checked={selected.has(type)} onChange={() => toggle(type)} />
-            {strings.facilityType[type]}
-          </label>
-        ))}
-      </fieldset>
-
-      <p className="note">{strings.straightLineNote}</p>
+      <div className="toolbar card">
+        <p className="toolbar-location">
+          <MapPin aria-hidden="true" size={18} />
+          {strings.hospitalsLocation}
+        </p>
+        <fieldset className="chip-group">
+          <legend>{strings.facilityFilterLegend}</legend>
+          {FACILITY_TYPES.map((type) => (
+            <label key={type} className="chip">
+              <input type="checkbox" checked={selected.has(type)} onChange={() => toggle(type)} />
+              <span>{strings.facilityType[type]}</span>
+            </label>
+          ))}
+        </fieldset>
+      </div>
+      <p className="muted small">{strings.straightLineNote}</p>
 
       {hospitals.isPending ? (
-        <p>{strings.loading}</p>
+        <div className="hospital-grid">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="card">
+              <Skeleton lines={3} />
+            </div>
+          ))}
+        </div>
+      ) : hospitals.isError ? (
+        <ErrorState onRetry={() => void hospitals.refetch()} />
       ) : visible.length === 0 ? (
-        <p role="status">{strings.noHospitals}</p>
+        <EmptyState icon={<SearchX aria-hidden="true" size={28} />}>
+          {strings.noHospitals}
+        </EmptyState>
       ) : (
-        <ul className="card-list" aria-label={strings.hospitalsHeading}>
+        <ul className="hospital-grid" aria-label={strings.hospitalsHeading}>
           {visible.map((h) => (
-            <li key={h.id} className="card">
-              <h2>{h.name}</h2>
-              <p>{strings.facilityType[h.facilityType]}</p>
-              <p>{strings.distanceLabel(h.distanceKm.toFixed(1))}</p>
-              <details>
+            <li key={h.id} className="card hospital-card">
+              <div className="hospital-head">
+                <span className="hospital-icon" aria-hidden="true">
+                  <Building2 size={20} />
+                </span>
+                <h2 className="card-title">{h.name}</h2>
+              </div>
+              <span className="badge badge--neutral">{strings.facilityType[h.facilityType]}</span>
+              <p className="hospital-distance">{strings.distanceLabel(h.distanceKm.toFixed(1))}</p>
+              <details className="details">
                 <summary>{strings.hospitalDetails}</summary>
-                <dl className="facts">
+                <dl className="facts facts--compact">
                   <div>
                     <dt>{strings.hospitalAddress}</dt>
                     <dd>{h.address}</dd>
@@ -67,14 +93,24 @@ export function HospitalsScreen() {
                   </div>
                 </dl>
               </details>
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm hospital-directions"
+                aria-label={`${strings.directions}: ${h.name}`}
+                onClick={() => toast.show(strings.directionsToast(h.name), 'info')}
+              >
+                <Navigation aria-hidden="true" size={16} />
+                {strings.directions}
+              </button>
             </li>
           ))}
         </ul>
       )}
 
       <p className="actions">
-        <Link className="button" to={paths.support}>
+        <Link className="btn btn--primary" to={paths.support}>
           {strings.continueToSupport}
+          <ArrowRight aria-hidden="true" size={18} />
         </Link>
       </p>
     </>

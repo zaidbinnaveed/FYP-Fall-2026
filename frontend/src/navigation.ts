@@ -28,17 +28,24 @@ export function comparePath(caseId?: string): string {
 export interface NavItem {
   path: string;
   label: string;
+  /** Role that uses the page (SDS actors): patients and the administrator. */
+  group: 'patient' | 'admin';
 }
 
 /** Main menu, in order. */
 export const navItems: readonly NavItem[] = [
-  { path: paths.upload, label: strings.nav.upload },
-  { path: paths.compare, label: strings.nav.compare },
-  { path: paths.hospitals, label: strings.nav.hospitals },
-  { path: paths.treatment, label: strings.nav.treatment },
-  { path: paths.support, label: strings.nav.support },
-  { path: paths.admin, label: strings.nav.admin },
+  { path: paths.upload, label: strings.nav.upload, group: 'patient' },
+  { path: paths.compare, label: strings.nav.compare, group: 'patient' },
+  { path: paths.hospitals, label: strings.nav.hospitals, group: 'patient' },
+  { path: paths.treatment, label: strings.nav.treatment, group: 'patient' },
+  { path: paths.support, label: strings.nav.support, group: 'patient' },
+  { path: paths.admin, label: strings.nav.admin, group: 'admin' },
 ];
+
+/** True when the path belongs to the guided flow (the step indicator is shown only there). */
+export function isFlowPath(path: string): boolean {
+  return flowSteps.some((step) => step.match(path));
+}
 
 /** Guided flow Upload → Result → Hospitals → Support (SDS user-interface design). */
 export const flowSteps: readonly {

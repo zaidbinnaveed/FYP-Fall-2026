@@ -1,9 +1,38 @@
+import { LogIn, UserPlus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../api';
 import { useDemoAuth } from '../auth/context';
 import { paths } from '../navigation';
 import { strings } from '../strings';
+
+function Field({
+  id,
+  label,
+  type,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  type: string;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        className="input"
+        type={type}
+        autoComplete="off"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  );
+}
 
 /** UC-USR-02 (mock): any input is accepted. */
 export function LoginScreen() {
@@ -19,35 +48,36 @@ export function LoginScreen() {
   }
 
   return (
-    <>
+    <section className="card auth-card">
       <title>{`${strings.loginHeading} — ${strings.appName}`}</title>
+      <span className="auth-icon" aria-hidden="true">
+        <LogIn size={22} />
+      </span>
       <h1>{strings.loginHeading}</h1>
-      <p className="note">{strings.authDemoNote}</p>
-      <form className="form" onSubmit={(e) => void onSubmit(e)}>
-        <label htmlFor="login-email">{strings.emailLabel}</label>
-        <input
+      <p className="muted">{strings.authDemoNote}</p>
+      <form className="stack" onSubmit={(e) => void onSubmit(e)}>
+        <Field
           id="login-email"
+          label={strings.emailLabel}
           type="email"
-          autoComplete="off"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={setEmail}
         />
-        <label htmlFor="login-password">{strings.passwordLabel}</label>
-        <input
+        <Field
           id="login-password"
+          label={strings.passwordLabel}
           type="password"
-          autoComplete="off"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={setPassword}
         />
-        <button type="submit" className="button">
+        <button type="submit" className="btn btn--primary btn--block">
           {strings.loginSubmit}
         </button>
       </form>
-      <p>
+      <p className="auth-switch">
         {strings.noAccount} <Link to={paths.register}>{strings.nav.register}</Link>
       </p>
-    </>
+    </section>
   );
 }
 
@@ -66,42 +96,42 @@ export function RegisterScreen() {
   }
 
   return (
-    <>
+    <section className="card auth-card">
       <title>{`${strings.registerHeading} — ${strings.appName}`}</title>
+      <span className="auth-icon" aria-hidden="true">
+        <UserPlus size={22} />
+      </span>
       <h1>{strings.registerHeading}</h1>
-      <p className="note">{strings.authDemoNote}</p>
-      <form className="form" onSubmit={(e) => void onSubmit(e)}>
-        <label htmlFor="register-name">{strings.nameLabel}</label>
-        <input
+      <p className="muted">{strings.authDemoNote}</p>
+      <form className="stack" onSubmit={(e) => void onSubmit(e)}>
+        <Field
           id="register-name"
+          label={strings.nameLabel}
           type="text"
-          autoComplete="off"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={setName}
         />
-        <label htmlFor="register-email">{strings.emailLabel}</label>
-        <input
+        <Field
           id="register-email"
+          label={strings.emailLabel}
           type="email"
-          autoComplete="off"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={setEmail}
         />
-        <label htmlFor="register-password">{strings.passwordLabel}</label>
-        <input
+        <Field
           id="register-password"
+          label={strings.passwordLabel}
           type="password"
-          autoComplete="off"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={setPassword}
         />
-        <button type="submit" className="button">
+        <button type="submit" className="btn btn--primary btn--block">
           {strings.registerSubmit}
         </button>
       </form>
-      <p>
+      <p className="auth-switch">
         {strings.haveAccount} <Link to={paths.login}>{strings.nav.login}</Link>
       </p>
-    </>
+    </section>
   );
 }

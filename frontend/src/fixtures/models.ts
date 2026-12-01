@@ -52,26 +52,26 @@ export const sampleRegistry: RegistryModel[] = [
     input: 'image',
   },
   {
-    architecture: 'logistic_regression',
+    architecture: 'tab_logreg',
     name: 'Logistic regression',
     family: 'Tabular',
-    version: 'logistic_regression-sample',
+    version: 'tab_logreg-sample',
     status: 'registered',
     input: 'tabular',
   },
   {
-    architecture: 'random_forest',
+    architecture: 'tab_random_forest',
     name: 'Random forest',
     family: 'Tabular',
-    version: 'random_forest-sample',
+    version: 'tab_random_forest-sample',
     status: 'registered',
     input: 'tabular',
   },
   {
-    architecture: 'gradient_boosting',
+    architecture: 'tab_gradient_boosting',
     name: 'Gradient boosting',
     family: 'Tabular',
-    version: 'gradient_boosting-sample',
+    version: 'tab_gradient_boosting-sample',
     status: 'registered',
     input: 'tabular',
   },
@@ -84,9 +84,9 @@ export const sampleThresholds: Record<string, number> = {
   efficientnet_b0: 0.38,
   densenet121: 0.45,
   vit_b_16: 0.4,
-  logistic_regression: 0.5,
-  random_forest: 0.5,
-  gradient_boosting: 0.5,
+  tab_logreg: 0.5,
+  tab_random_forest: 0.5,
+  tab_gradient_boosting: 0.5,
 };
 
 function sampleRow(
@@ -169,7 +169,7 @@ export const sampleBenchmarkRows: BenchmarkRow[] = [
     150,
   ),
   sampleRow(
-    'logistic_regression',
+    'tab_logreg',
     'Logistic regression',
     'Tabular',
     [0.75, 0.68, 0.82],
@@ -180,7 +180,7 @@ export const sampleBenchmarkRows: BenchmarkRow[] = [
     1,
   ),
   sampleRow(
-    'random_forest',
+    'tab_random_forest',
     'Random forest',
     'Tabular',
     [0.8, 0.74, 0.86],
@@ -191,7 +191,7 @@ export const sampleBenchmarkRows: BenchmarkRow[] = [
     2,
   ),
   sampleRow(
-    'gradient_boosting',
+    'tab_gradient_boosting',
     'Gradient boosting',
     'Tabular',
     [0.8, 0.74, 0.86],

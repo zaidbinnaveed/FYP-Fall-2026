@@ -67,3 +67,15 @@ test.describe('mobile 390x844', () => {
     test(name, async ({ page }) => capture(page, name, path));
   }
 });
+
+/** Extra widths for visual QA only (not committed): UI_QA_WIDTHS=1. */
+if (process.env.UI_QA_WIDTHS) {
+  for (const width of [1366, 768]) {
+    test.describe(`qa ${width}`, () => {
+      test.use({ viewport: { width, height: 900 } });
+      for (const [name, path] of SCREENS) {
+        test(`qa-${width}-${name}`, async ({ page }) => capture(page, `qa-${width}-${name}`, path));
+      }
+    });
+  }
+}

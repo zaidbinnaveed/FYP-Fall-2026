@@ -1,5 +1,7 @@
+import { ArrowRight, Hospital, MessageCircle, Pill } from 'lucide-react';
 import { Link } from 'react-router';
 import { Disclaimer } from '../components/Disclaimer';
+import { PageHeader } from '../components/PageHeader';
 import { paths } from '../navigation';
 import { strings } from '../strings';
 
@@ -7,18 +9,46 @@ import { strings } from '../strings';
 export function SupportScreen() {
   return (
     <>
-      <title>{`${strings.supportHeading} — ${strings.appName}`}</title>
-      <h1>{strings.supportHeading}</h1>
-      <section aria-labelledby="chatbot-heading" className="placeholder-panel">
+      <PageHeader
+        title={strings.supportHeading}
+        documentTitle={`${strings.supportHeading} — ${strings.appName}`}
+      />
+      <section aria-labelledby="chatbot-heading" className="card coming-soon">
+        <span className="coming-soon-icon" aria-hidden="true">
+          <MessageCircle size={28} />
+        </span>
         <h2 id="chatbot-heading">{strings.chatbotHeading}</h2>
-        <p>{strings.chatbotBody}</p>
+        <p className="muted">{strings.chatbotBody}</p>
+        <p className="badge badge--warning">{strings.chatbotStatus}</p>
       </section>
       <Disclaimer />
-      <p>{strings.chatbotHelp}</p>
-      <p className="actions">
-        <Link to={paths.hospitals}>{strings.hospitalsLink}</Link>
-        <Link to={paths.treatment}>{strings.treatmentLink}</Link>
-      </p>
+
+      <section aria-labelledby="now-heading" className="section-plain">
+        <h2 id="now-heading">{strings.supportNowHeading}</h2>
+        <p>{strings.chatbotHelp}</p>
+        <ul className="link-cards">
+          <li className="card card--interactive">
+            <Hospital aria-hidden="true" size={22} className="link-card-icon" />
+            <div>
+              <Link to={paths.hospitals} className="stretched-link">
+                {strings.hospitalsLink}
+              </Link>
+              <p className="muted small">{strings.supportHospitalsText}</p>
+            </div>
+            <ArrowRight aria-hidden="true" size={18} />
+          </li>
+          <li className="card card--interactive">
+            <Pill aria-hidden="true" size={22} className="link-card-icon" />
+            <div>
+              <Link to={paths.treatment} className="stretched-link">
+                {strings.treatmentLink}
+              </Link>
+              <p className="muted small">{strings.supportTreatmentText}</p>
+            </div>
+            <ArrowRight aria-hidden="true" size={18} />
+          </li>
+        </ul>
+      </section>
     </>
   );
 }

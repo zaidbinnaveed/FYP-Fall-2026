@@ -85,7 +85,7 @@ describe('mergeRegistryWithBenchmark', () => {
     const byArch = Object.fromEntries(merged.map((m) => [m.architecture, m]));
     expect(hasMetrics(byArch.resnet50?.row ?? null)).toBe(true);
     expect(hasMetrics(byArch.vit_b_16?.row ?? null)).toBe(false);
-    expect(hasMetrics(byArch.random_forest?.row ?? null)).toBe(false);
+    expect(hasMetrics(byArch.tab_random_forest?.row ?? null)).toBe(false);
     expect(byArch.new_model?.name).toBe('New model');
     const resnet = byArch.resnet50?.row;
     expect(resnet && metricText(resnet, 'auc_roc')).toBe('0.500 [0.400, 0.600]');

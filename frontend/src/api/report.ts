@@ -4,9 +4,10 @@
  * says so ("Sample data — not real results").
  */
 import { sampleBenchmarkRows } from '../fixtures/models';
-import type { Benchmark, BenchmarkRow } from './types';
+import type { Benchmark, BenchmarkRow, ReportContext } from './types';
 
 export const REPORT_URL = '/report/summary.json';
+export const CONTEXT_URL = '/report/context.json';
 
 const NUMERIC_FIELDS = [
   'auc_roc_estimate',
@@ -86,5 +87,45 @@ export async function loadBenchmark(fetchImpl: typeof fetch = fetch): Promise<Be
     return parseReport(await response.json()) ?? sampleBenchmark();
   } catch {
     return sampleBenchmark();
+  }
+}
+
+function count(value: unknown): number | null {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : null;
+}
+
+/** Returns `null` when the document does not have the context.json shape. */
+export function parseReportContext(raw: unknown): ReportContext | null {
+  if (!isRecord(raw)) return null;
+  const runs: Record<string, string> = {};
+  if (isRecord(raw.runs)) {
+    for (const [arch, name] of Object.entries(raw.runs)) {
+      if (typeof name !== 'string') return null;
+      runs[arch] = name;
+    }
+  }
+  let dataset: ReportContext['dataset'] = null;
+  if (isRecord(raw.dataset) && isRecord(raw.dataset.split)) {
+    const images = count(raw.dataset.images);
+    const train = count(raw.dataset.split.train);
+    const val = count(raw.dataset.split.val);
+    const test = count(raw.dataset.split.test);
+    if (images === null || train === null || val === null || test === null) return null;
+    dataset = { images, split: { train, val, test } };
+  }
+  return { runs, dataset };
+}
+
+export async function loadReportContext(
+  fetchImpl: typeof fetch = fetch,
+): Promise<ReportContext | null> {
+  try {
+    const response = await fetchImpl(CONTEXT_URL, { cache: 'no-store' });
+    if (!response.ok) return null;
+    const type = response.headers.get('content-type') ?? '';
+    if (!type.includes('json')) return null;
+    return parseReportContext(await response.json());
+  } catch {
+    return null;
   }
 }

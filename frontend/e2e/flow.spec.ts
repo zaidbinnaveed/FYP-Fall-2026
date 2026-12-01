@@ -82,7 +82,12 @@ for (const path of [
   '/treatment',
   '/admin',
   '/register',
+  '/result/case-b',
   '/result/case-c',
+  '/upload',
+  '/hospitals',
+  '/support',
+  '/no-such-page',
 ]) {
   test(`axe and demo banner on ${path}`, async ({ page }) => {
     await page.goto(path);
@@ -105,4 +110,27 @@ test('sample numbers are labelled wherever benchmark metrics appear', async ({ p
   await page.goto('/admin');
   const caption = page.locator('table caption');
   await expect(caption).toHaveText(new RegExp(`${strings.sourceSample}|${strings.sourceReport}`));
+});
+
+test.describe('mobile 390x844', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  for (const path of [
+    '/upload',
+    '/result/case-a',
+    '/compare?case=case-a',
+    '/admin',
+    '/treatment',
+  ]) {
+    test(`axe on ${path} with the menu closed and open`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expectDemoBanner(page);
+      await expect(page.getByRole('navigation', { name: strings.primaryNavLabel })).toBeHidden();
+      await expectNoAxeViolations(page);
+      await page.getByRole('button', { name: strings.menuOpen }).click();
+      await expect(page.getByRole('navigation', { name: strings.primaryNavLabel })).toBeVisible();
+      await expectNoAxeViolations(page);
+    });
+  }
 });

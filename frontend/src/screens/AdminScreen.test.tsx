@@ -70,3 +70,57 @@ describe('Admin benchmark and model registry (UC-ADM-03, mock)', () => {
     await expectNoAxeViolations();
   });
 });
+
+describe('Admin dashboard with the real report shape (U1, U2, U3)', () => {
+  it('shows each tabular model once, with run folders, KPI cards and latency units', async () => {
+    vi.spyOn(api, 'getBenchmark').mockResolvedValue({
+      source: 'report',
+      generatedAt: '2026-11-30T13:08:35Z',
+      notes: [],
+      rows: [
+        {
+          architecture: 'vit_b_16',
+          model: 'ViT-B/16',
+          family: 'ViT',
+          status: 'completed',
+          auc_roc_estimate: 0.75,
+          auc_roc_ci_low: 0.7,
+          auc_roc_ci_high: 0.8,
+          threshold: 0.3861,
+          cpu_latency_mean_ms: 12.34,
+        },
+        {
+          architecture: 'tab_logreg',
+          model: 'Logistic regression (tabular)',
+          family: 'Tabular',
+          status: 'completed',
+          auc_roc_estimate: 0.65,
+          auc_roc_ci_low: 0.6,
+          auc_roc_ci_high: 0.7,
+          cpu_latency_mean_ms: 1.25,
+        },
+      ],
+    });
+    vi.spyOn(api, 'getReportContext').mockResolvedValue({
+      runs: { vit_b_16: '20990101T000000Z_vit_b_16_42' },
+      dataset: { images: 10, split: { train: 6, val: 2, test: 2 } },
+    });
+    renderApp('/admin');
+    const table = await screen.findByRole('table');
+    expect(within(table).getAllByRole('rowheader', { name: /Logistic regression/ })).toHaveLength(
+      1,
+    );
+    expect(within(table).queryByText('Logistic regression (tabular)')).toBeNull();
+    expect(within(table).getByText('20990101T000000Z_vit_b_16_42')).toBeVisible();
+    expect(within(table).getByText('0.386')).toBeVisible();
+    expect(within(table).getByText(strings.latencyUnit.image)).toBeVisible();
+    expect(within(table).getByText(strings.latencyUnit.tabular)).toBeVisible();
+    expect(screen.getByText(strings.kpiBestAuc).closest('.kpi')).toHaveTextContent('0.750');
+    expect(screen.getByText(strings.kpiDataset).closest('.kpi')).toHaveTextContent(
+      'train 6 · val 2 · test 2',
+    );
+    // Registry status is marked as sample data outside the table; metrics are from the report.
+    expect(screen.getByText(strings.registrySampleChip)).toBeVisible();
+    await expectNoAxeViolations();
+  });
+});

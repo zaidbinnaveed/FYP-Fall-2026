@@ -8,7 +8,7 @@ import { demoHospitals } from '../fixtures/hospitals';
 import { DEMO_MODEL_VERSION, sampleRegistry, sampleThresholds } from '../fixtures/models';
 import { sampleCases, sampleProbabilities } from '../fixtures/samples';
 import { exampleAdherence, examplePlan, exampleReminders } from '../fixtures/treatment';
-import { loadBenchmark } from './report';
+import { loadBenchmark, loadReportContext } from './report';
 import type { Api, ComparisonRow, ScreeningResult } from './types';
 import { strings } from '../strings';
 
@@ -76,6 +76,10 @@ export const mockApi: Api = {
 
   getBenchmark() {
     return loadBenchmark();
+  },
+
+  getReportContext() {
+    return loadReportContext();
   },
 
   getRegistry() {

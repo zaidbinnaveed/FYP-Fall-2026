@@ -1,18 +1,49 @@
+import {
+  ChartColumn,
+  Check,
+  Hospital,
+  LogOut,
+  Menu,
+  MessageCircle,
+  Microscope,
+  Pill,
+  ScanSearch,
+  TriangleAlert,
+  Upload,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
+import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useDemoAuth } from '../auth/context';
-import { flowSteps, navItems, paths } from '../navigation';
+import { flowSteps, isFlowPath, navItems, paths } from '../navigation';
 import { strings } from '../strings';
 
+const NAV_ICONS: Record<string, LucideIcon> = {
+  [paths.upload]: Upload,
+  [paths.compare]: ScanSearch,
+  [paths.hospitals]: Hospital,
+  [paths.treatment]: Pill,
+  [paths.support]: MessageCircle,
+  [paths.admin]: ChartColumn,
+};
+
+/** Upload → Result → Hospitals → Support. Rendered only on the pages of the guided flow. */
 function FlowSteps() {
   const { pathname } = useLocation();
+  if (!isFlowPath(pathname)) return null;
+  const currentIndex = flowSteps.findIndex((s) => s.match(pathname));
   return (
     <nav aria-label={strings.flowLabel} className="flow">
-      <ol>
+      <ol className="flow-list">
         {flowSteps.map((step, index) => {
-          const current = step.match(pathname);
+          const state = index === currentIndex ? 'current' : index < currentIndex ? 'done' : 'todo';
           return (
-            <li key={step.key} className={current ? 'flow-step flow-step--current' : 'flow-step'}>
-              <span aria-current={current ? 'step' : undefined}>
+            <li key={step.key} className={`flow-step flow-step--${state}`}>
+              <span className="flow-dot" aria-hidden="true">
+                {state === 'done' ? <Check size={14} strokeWidth={3} /> : null}
+              </span>
+              <span aria-current={state === 'current' ? 'step' : undefined}>
                 {index + 1}. {step.label}
               </span>
             </li>
@@ -23,54 +54,125 @@ function FlowSteps() {
   );
 }
 
-export function Layout() {
+function initials(name: string): string {
+  const letters = name
+    .split(/[\s@._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? '');
+  return letters.join('') || '?';
+}
+
+function Account() {
   const { user, signOut } = useDemoAuth();
+  if (!user) {
+    return (
+      <div className="account">
+        <Link className="btn btn--ghost btn--sm" to={paths.login}>
+          {strings.nav.login}
+        </Link>
+        <Link className="btn btn--primary btn--sm" to={paths.register}>
+          {strings.nav.register}
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <div className="account">
+      <span className="avatar" aria-hidden="true">
+        {initials(user.name)}
+      </span>
+      <span className="account-name">{strings.signedInAs(user.name)}</span>
+      <button type="button" className="btn btn--ghost btn--sm" onClick={signOut}>
+        <LogOut aria-hidden="true" size={16} />
+        {strings.logOut}
+      </button>
+    </div>
+  );
+}
+
+function NavGroup({ group, onNavigate }: { group: 'patient' | 'admin'; onNavigate: () => void }) {
+  return (
+    <ul className={`nav-group nav-group--${group}`}>
+      {navItems
+        .filter((item) => item.group === group)
+        .map((item) => {
+          const Icon = NAV_ICONS[item.path];
+          return (
+            <li key={item.path}>
+              <NavLink to={item.path} className="nav-link" onClick={onNavigate}>
+                {Icon && <Icon aria-hidden="true" size={18} />}
+                <span>{item.label}</span>
+              </NavLink>
+            </li>
+          );
+        })}
+    </ul>
+  );
+}
+
+export function Layout() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
   return (
     <>
       <a className="skip-link" href="#main">
         {strings.skipToContent}
       </a>
       <header className="site-header">
-        <p className="demo-banner" role="note">
-          <span aria-hidden="true">⚠ </span>
-          {strings.demoBanner}
-        </p>
-        <div className="header-row">
-          <Link to={paths.home} className="app-name">
-            {strings.appName}
-          </Link>
-          <div className="account">
-            {user ? (
-              <>
-                <span>{strings.signedInAs(user.name)}</span>
-                <button type="button" className="link-button" onClick={signOut}>
-                  {strings.logOut}
-                </button>
-              </>
-            ) : (
-              <>
-                <Link to={paths.login}>{strings.nav.login}</Link>
-                <Link to={paths.register}>{strings.nav.register}</Link>
-              </>
-            )}
+        <div className="demo-banner">
+          <div className="container demo-banner-inner">
+            <TriangleAlert aria-hidden="true" size={15} className="demo-banner-icon" />
+            <p role="note" className="demo-banner-text">
+              {strings.demoBanner}
+            </p>
+            <span className="demo-banner-detail">{strings.bannerDetail}</span>
           </div>
         </div>
-        <nav aria-label={strings.primaryNavLabel} className="primary-nav">
-          <ul>
-            {navItems.map((item) => (
-              <li key={item.path}>
-                <NavLink to={item.path}>{item.label}</NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <FlowSteps />
+        <div className="header-bar">
+          <div className="container header-inner">
+            <Link to={paths.home} className="brand" onClick={() => setMenuOpen(false)}>
+              <span className="brand-mark" aria-hidden="true">
+                <Microscope size={20} />
+              </span>
+              <span className="brand-name">{strings.appName}</span>
+            </Link>
+            <button
+              type="button"
+              className="icon-button menu-toggle"
+              aria-expanded={menuOpen}
+              aria-controls="site-menu"
+              aria-label={menuOpen ? strings.menuClose : strings.menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              {menuOpen ? (
+                <X aria-hidden="true" size={22} />
+              ) : (
+                <Menu aria-hidden="true" size={22} />
+              )}
+            </button>
+            <div id="site-menu" className={menuOpen ? 'site-menu site-menu--open' : 'site-menu'}>
+              <nav aria-label={strings.primaryNavLabel} className="primary-nav">
+                <NavGroup group="patient" onNavigate={() => setMenuOpen(false)} />
+                <span className="nav-divider" aria-hidden="true" />
+                <span className="nav-role">{strings.navAdminGroup}</span>
+                <NavGroup group="admin" onNavigate={() => setMenuOpen(false)} />
+              </nav>
+              <Account />
+            </div>
+          </div>
+        </div>
       </header>
-      <main id="main" tabIndex={-1}>
-        <Outlet />
-      </main>
+      <div className="container page">
+        <FlowSteps />
+        <main id="main" tabIndex={-1}>
+          <Outlet />
+        </main>
+      </div>
       <footer className="site-footer">
-        <p>{strings.footer}</p>
+        <div className="container">
+          <p>{strings.footer}</p>
+        </div>
       </footer>
     </>
   );

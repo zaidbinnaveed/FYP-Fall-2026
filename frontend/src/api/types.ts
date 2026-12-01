@@ -62,6 +62,18 @@ export interface Benchmark {
   notes: string[];
 }
 
+/**
+ * Optional context written next to summary.json by `npm run sync-report -- … --runs <dir>
+ * --dataset <extraction.json>`: run folder names per architecture and the dataset counts.
+ */
+export interface ReportContext {
+  runs: Record<string, string>;
+  dataset: {
+    images: number;
+    split: { train: number; val: number; test: number };
+  } | null;
+}
+
 export interface SampleCase {
   id: string;
   title: string;
@@ -125,6 +137,8 @@ export interface Api {
   getScreeningResult(caseId: string): Promise<ScreeningResult | null>;
   getComparison(caseId: string): Promise<ComparisonRow[]>;
   getBenchmark(): Promise<Benchmark>;
+  /** `null` when no context file was synced. */
+  getReportContext(): Promise<ReportContext | null>;
   getRegistry(): Promise<RegistryModel[]>;
   getHospitals(): Promise<Hospital[]>;
   getTreatmentPlan(): Promise<PlanEntry[]>;

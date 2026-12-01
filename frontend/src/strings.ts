@@ -225,6 +225,96 @@ export const strings = {
     'If you are worried about a symptom or a result, please speak to a doctor or visit a hospital.',
   treatmentLink: 'Treatment plan and reminders',
 
+  // Shell, menus and shared states (UI refinement, Dec 2026)
+  bannerDetail: 'Numbers marked “Results from run folders” come from the real research report.',
+  menuOpen: 'Open menu',
+  menuClose: 'Close menu',
+  navPatientGroup: 'Patient',
+  navAdminGroup: 'Administrator',
+  accountLabel: 'Account',
+  retry: 'Try again',
+  loadError: 'This data could not be loaded.',
+  dismiss: 'Dismiss',
+  tableRegion: (name: string) => `${name}, scrollable table`,
+  notificationsLabel: 'Notifications',
+
+  // Home feature cards
+  homeFeatures: [
+    {
+      title: 'Screening',
+      text: 'Upload an H&E image and see how a result is shown, with the outcome rule and disclaimer.',
+    },
+    {
+      title: 'Model comparison',
+      text: 'CNN, Vision Transformer and tabular models side by side, with 95% confidence intervals.',
+    },
+    {
+      title: 'Hospitals and reminders',
+      text: 'Nearest-hospital list (fictional in the demo) and reminders that repeat your prescription.',
+    },
+  ],
+
+  // Upload drop zone
+  dropTitle: 'Drag and drop an H&E image here',
+  dropOr: 'or',
+  browseFiles: 'Browse files',
+  dropHint: 'JPEG, PNG or TIFF · up to 20 MB',
+  selectedFile: 'Selected file',
+  removeFile: 'Remove file',
+  fileSize: (bytes: number) =>
+    bytes >= 1024 * 1024
+      ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+      : `${Math.max(1, Math.round(bytes / 1024))} KB`,
+
+  // Result card
+  bandHeading: 'Where p falls on the 0–1 scale',
+  bandZone: { low: 'below τ − m', mid: 'τ − m to τ + m', high: 'τ + m and above' },
+  bandSummary: (p: string, tau: string, m: string) =>
+    `Probability ${p} on a scale from 0 to 1. Threshold ${tau}, margin ${m}.`,
+  explanationCaption: 'Grad-CAM (CNNs) or attention rollout (ViT) — not available in the demo',
+  nextStepsHeading: 'Next steps',
+
+  // Compare
+  chartHeading: 'AUC-ROC with 95% CI (test set)',
+  chartAxisNote: (lo: string) =>
+    `The axis starts at ${lo} so the differences are visible; whiskers show the 95% CI.`,
+  groupImage: 'Image models (CNN and ViT)',
+  groupTabular: 'Tabular models (feature table)',
+  latencyUnit: { image: 'per 224 px patch', tabular: 'per feature row' },
+
+  // Admin dashboard
+  kpiBestAuc: 'Best test AUC-ROC',
+  kpiModels: 'Models with results',
+  kpiModelsValue: (n: number, total: number) => `${n} of ${total}`,
+  kpiDataset: 'Dataset (kept images)',
+  kpiDatasetSplit: (train: number, val: number, test: number) =>
+    `train ${train.toLocaleString('en-GB')} · val ${val.toLocaleString('en-GB')} · test ${test.toLocaleString('en-GB')}`,
+  kpiDatasetMissing: 'Not synced (run sync-report with --dataset)',
+  kpiReport: 'Report generated',
+  kpiNoReport: 'No report synced',
+  sourcesHeading: 'Where these numbers come from',
+  sourceMetricsLabel: 'Benchmark metrics, τ, parameters, latency',
+  sourceRegistryLabel: 'Registry status and active model',
+  registrySampleChip: 'Sample data — no registry backend in the demo',
+  runFolderLabel: 'Run folder',
+  versionLabel: 'Version',
+
+  // Hospitals
+  directions: 'Directions',
+  directionsToast: (name: string) =>
+    `Directions are not available in the demo: ${name} is fictional.`,
+
+  // Treatment
+  toastAdded: (name: string) => `Added “${name}” to your plan.`,
+  toastStatus: (status: string, name: string, time: string) => `${name} at ${time}: ${status}.`,
+  adherencePercent: (pct: number) => `${pct}% taken`,
+
+  // Support
+  chatbotStatus: 'Status: on hold for FYP-I (errata E18), pending the supervisor’s confirmation.',
+  supportNowHeading: 'What you can do now',
+  supportHospitalsText: 'See the nearest hospitals (fictional in the demo).',
+  supportTreatmentText: 'Keep track of the medicines on your prescription.',
+
   // Not found
   notFoundHeading: 'Page not found',
   notFoundBody: 'The page you asked for does not exist.',
