@@ -3,12 +3,17 @@ name = "oscc-inference"
 version = "0.1.0"
 description = "OSCC Health Intelligence - internal stateless inference service"
 requires-python = ">=3.11,<3.12"
-# D0: HTTP skeleton only. The ML stack (oscc_ml[preprocess], torch) is added in Phase D2.
+# The ML stack is the research package itself (oscc_ml: preprocessing, H&E check, model factory),
+# so training and serving share one preprocessing code path (CLAUDE.md section 4). CPU torch only.
 dependencies = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
+    "oscc-ml[preprocess]",
+    "torch==2.14.1",
+    "torchvision==0.29.1",
+    "transformers>=4.46",
 ]
 
 [dependency-groups]
@@ -22,6 +27,20 @@ dev = [
 
 [tool.uv]
 package = false
+required-environments = [
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+]
+
+[tool.uv.sources]
+oscc-ml = { path = "../ml_research", editable = true }
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [tool.ruff]
 line-length = 100
