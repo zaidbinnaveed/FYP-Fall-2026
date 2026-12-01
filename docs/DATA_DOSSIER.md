@@ -33,7 +33,7 @@ Sources used below:
 | --- | --- | --- | --- |
 | Rahman et al. (Mendeley Data `ftmp4cvtmb`, v1 and v2) | Free download, no registration | CC BY 4.0 (both versions) | `docs/datasheet.md` "Sources and licences" (API records saved 22 Nov 2026) |
 | Kebede, Kaggle "Oral Cancer Histopathological Images" (proposal [12]) | Free with a Kaggle account | "CC0: Public Domain" on the Kaggle page; we still credit Rahman et al. under CC BY 4.0 because the images are theirs | `docs/datasheet.md`; all 1,224 Kaggle originals are byte-identical to Mendeley v2 (audit §4.1) |
-| Multi-OSCC (proposal [10], [11]) | Zenodo, one archive of 34.6 GB | CC-BY-SA-4.0 as recorded from the Zenodo record in open PR #21 (not re-checked in this document) | `docs/datasheet.md` "Multi-OSCC"; PR #21 datasheet |
+| Multi-OSCC (proposal [10], [11]) | Zenodo, one archive of 34.6 GB | CC-BY-SA-4.0 as recorded from the Zenodo record in PR #21 (not re-checked in this document) | `docs/datasheet.md` "Multi-OSCC"; PR #21 datasheet |
 
 ### H&E with binary labels
 
@@ -59,7 +59,7 @@ used for labelling of the images." This matches our task exactly: binary OSCC vs
 ### Why Multi-OSCC alone cannot be used
 
 Multi-OSCC contains **only OSCC patients** (the proposal: "1,325 OSCC patients"; our metadata check
-in open PR #21 found the same). A binary OSCC-vs-normal classifier needs negatives. Mixing
+in PR #21 found the same). A binary OSCC-vs-normal classifier needs negatives. Mixing
 Multi-OSCC positives with Rahman negatives would let a model learn "which lab/scanner" instead of
 "which tissue" (plan §3 consequence 3). It is therefore reserved as an **external positive test
 set** (recall on unseen-source OSCC) and deferred to FYP-II (errata E11) because of its 34.6 GB size.
