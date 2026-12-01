@@ -459,7 +459,7 @@
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
-.cnl-stat span {
+.cnl-stat-label {
   display: block;
   margin-top: var(--space-3);
   font-size: var(--text-sm);
@@ -489,6 +489,7 @@
   color: #fff;
 }
 .cnl-cta-in .cnl-h2 {
+  color: #fff;
   font-size: clamp(2.4rem, 5.6vw, 4.25rem);
   text-shadow: 0 2px 30px rgba(0, 0, 0, 0.25);
 }
@@ -581,6 +582,25 @@
   color: var(--cnl-mute);
 }
 
+.cnl-brand,
+.cnl-brand:hover,
+.cnl-sheet-links a,
+.cnl-sheet-links a:hover {
+  color: var(--cnl-ink);
+}
+.cnl-pill:hover {
+  color: var(--cnl-bg);
+}
+.cnl-pill.is-ghost:hover {
+  color: var(--cnl-ink);
+}
+.cnl-pill.is-light:hover {
+  color: #111;
+}
+.cnl-pill.is-glass:hover {
+  color: #fff;
+}
+
 @keyframes cnl-ping {
   0% {
     transform: scale(0.6);
@@ -645,6 +665,16 @@
   .cnl-nav-end {
     margin-left: auto;
     gap: var(--space-3);
+  }
+}
+@media (max-width: 640px) {
+  .cnl-badge,
+  .cnl-assure {
+    letter-spacing: 0.02em;
+  }
+  .cnl-badge,
+  .cnl-assure li {
+    text-align: center;
   }
 }
 @media (max-width: 640px) {
