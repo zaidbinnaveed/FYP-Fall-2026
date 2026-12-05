@@ -150,38 +150,38 @@ function Features() {
             {f.nowHeading}
           </h3>
           <ul>
-            {platformServices
-              .filter((item) => !mockupMode || item.id !== 'aster')
-              .map((item, index) => (
-                <li key={item.id} className="ln-feature">
-                  {index < 3 && <div className="editorial-feature-art" aria-hidden="true" />}
-                  <h4>
-                    {item.path ? (
-                      <Link to={item.path}>
-                        {mockupMode && item.path === paths.screening
-                          ? 'Sample Screening'
-                          : item.label}
-                      </Link>
-                    ) : (
-                      <button
-                        className="btn btn--secondary btn--sm"
-                        type="button"
-                        onClick={() => setOpen(true)}
-                      >
-                        {item.label}
-                      </button>
-                    )}
-                  </h4>
-                  <p>
-                    {mockupMode && item.path === paths.screening
+            {platformServices.map((item, index) => (
+              <li key={item.id} className="ln-feature">
+                {index < 3 && <div className="editorial-feature-art" aria-hidden="true" />}
+                <h4>
+                  {item.path ? (
+                    <Link to={item.path}>
+                      {mockupMode && item.path === paths.screening
+                        ? 'Sample Screening'
+                        : item.label}
+                    </Link>
+                  ) : (
+                    <button
+                      className="btn btn--secondary btn--sm"
+                      type="button"
+                      onClick={() => setOpen(true)}
+                    >
+                      {item.label}
+                    </button>
+                  )}
+                </h4>
+                <p>
+                  {mockupMode && item.id === 'aster'
+                    ? 'Use Aster to find your way around the preview.'
+                    : mockupMode && item.path === paths.screening
                       ? 'Explore example results without uploading an image.'
                       : item.description}
-                  </p>
-                  {item.dependency && !mockupMode && (
-                    <p className="small muted">{availabilityMessage(item, services.data)}</p>
-                  )}
-                </li>
-              ))}
+                </p>
+                {item.dependency && !mockupMode && (
+                  <p className="small muted">{availabilityMessage(item, services.data)}</p>
+                )}
+              </li>
+            ))}
           </ul>
         </div>
         <div className="ln-feature-col ln-feature-col--next">
@@ -318,12 +318,8 @@ export function LandingPage() {
         links={navItems
           .filter((item) => item.path !== paths.home)
           .map((item) => ({ label: item.label, href: item.path }))}
-        login={mockupMode ? { label: 'Find Care', href: paths.hospitals } : copy.nav.login}
-        action={
-          mockupMode
-            ? { label: 'Explore Samples', href: paths.screening }
-            : { label: 'Sign up', href: paths.register }
-        }
+        login={copy.nav.login}
+        action={{ label: 'Sign Up', href: paths.register }}
         menuLabels={{
           open: copy.nav.open,
           close: copy.nav.close,

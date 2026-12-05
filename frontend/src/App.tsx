@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { request } from './api/http';
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router';
+import { Link, Navigate, Route, Routes } from 'react-router';
 import { AssistantProvider } from './assistant/AssistantProvider';
 import { AssistantWidget } from './assistant/AssistantWidget';
 import { useAuth } from './auth/context';
@@ -29,7 +29,20 @@ const LandingPage = lazy(() =>
   import('./landing/LandingPage').then((m) => ({ default: m.LandingPage })),
 );
 
-const mockupAccountNotice = <p>Accounts are planned for a future release.</p>;
+function PreviewAccount({ title }: { title: string }) {
+  return (
+    <section className="card auth-card">
+      <h1>{title}</h1>
+      <p>Email registration and Google sign-in will open when account services launch in FYP II.</p>
+      <div className="product-links">
+        <Link className="btn btn--primary" to={paths.screening}>
+          Explore Sample Screening
+        </Link>
+        <Link to={paths.contact}>Contact Us</Link>
+      </div>
+    </section>
+  );
+}
 
 function ProtectedAdmin() {
   const { ready, user } = useAuth();
@@ -69,23 +82,29 @@ export function App() {
             <Route element={<Layout />}>
               <Route
                 path={paths.login}
-                element={mockupMode ? mockupAccountNotice : <LoginScreen />}
+                element={mockupMode ? <PreviewAccount title="Sign In" /> : <LoginScreen />}
               />
               <Route
                 path={paths.register}
-                element={mockupMode ? mockupAccountNotice : <RegisterScreen />}
+                element={mockupMode ? <PreviewAccount title="Sign Up" /> : <RegisterScreen />}
               />
               <Route
                 path={paths.forgotPassword}
-                element={mockupMode ? mockupAccountNotice : <ForgotPasswordScreen />}
+                element={
+                  mockupMode ? <PreviewAccount title="Forgot Password" /> : <ForgotPasswordScreen />
+                }
               />
               <Route
                 path={paths.resetPassword}
-                element={mockupMode ? mockupAccountNotice : <ResetPasswordScreen />}
+                element={
+                  mockupMode ? <PreviewAccount title="Reset Password" /> : <ResetPasswordScreen />
+                }
               />
               <Route
                 path={paths.verifyEmail}
-                element={mockupMode ? mockupAccountNotice : <VerifyEmailScreen />}
+                element={
+                  mockupMode ? <PreviewAccount title="Verify Email" /> : <VerifyEmailScreen />
+                }
               />
               <Route path={paths.research} element={<CompareScreen />} />
               <Route path={paths.compare} element={<Navigate to={paths.research} replace />} />
@@ -108,7 +127,7 @@ export function App() {
               <Route path="*" element={<NotFoundScreen />} />
             </Route>
           </Routes>
-          {!mockupMode && <AssistantWidget />}
+          <AssistantWidget />
         </AssistantProvider>
       </ToastProvider>
     </AuthProvider>

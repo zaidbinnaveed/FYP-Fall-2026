@@ -14,7 +14,6 @@ import {
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../auth/context';
-import { mockupMode } from '../mockupMode';
 import { flowSteps, isFlowPath, navItems, paths } from '../navigation';
 import { useToast } from './toastContext';
 import { SiteFooter } from './SiteFooter';
@@ -84,7 +83,7 @@ export function Account() {
           {strings.nav.login}
         </Link>
         <Link className="btn btn--primary btn--sm" to={paths.register}>
-          {strings.nav.register}
+          Sign Up
         </Link>
       </div>
     );
@@ -178,7 +177,7 @@ export function Layout() {
               <nav aria-label={strings.primaryNavLabel} className="primary-nav">
                 <NavGroup group="patient" onNavigate={() => setMenuOpen(false)} />
               </nav>
-              {!mockupMode && <Account />}
+              <Account />
             </div>
           </div>
         </div>

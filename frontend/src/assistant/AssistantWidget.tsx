@@ -3,6 +3,8 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth/context';
 import { ApiError } from '../api/http';
+import { mockupMode } from '../mockupMode';
+import { paths } from '../navigation';
 import { strings } from '../strings';
 import { askAssistant, type DoneEvent, type Turn } from './client';
 import { useAssistant } from './context';
@@ -71,6 +73,20 @@ function AssistantConversation() {
         ]);
         setInput('');
         void navigate(destination.path);
+        return;
+      }
+      if (mockupMode) {
+        setMessages((previous) => [
+          ...previous,
+          { id: nextId(), role: 'user', content },
+          {
+            id: nextId(),
+            role: 'assistant',
+            content:
+              'I can help you navigate this preview. Try "Open research" or choose a destination below. Live AI answers are planned for FYP II.',
+          },
+        ]);
+        setInput('');
         return;
       }
       const history: Turn[] = (sharedResult && !sharingResult ? [] : messages)
@@ -162,7 +178,7 @@ function AssistantConversation() {
         </span>
         <div className="assistant-head-text">
           <h2 id={titleId}>{t.title}</h2>
-          <p>{t.subtitle}</p>
+          <p>{mockupMode ? 'Site guide' : t.subtitle}</p>
         </div>
         {messages.length > 0 && (
           <button
@@ -201,7 +217,11 @@ function AssistantConversation() {
               <Sparkles size={26} />
             </span>
             <h3 id={greetingId}>How may I help you?</h3>
-            <p>{t.intro}</p>
+            <p>
+              {mockupMode
+                ? 'I can take you to sample screening, research, or Find Care. Live AI answers are planned for FYP II.'
+                : t.intro}
+            </p>
           </section>
         )}
         {messages.map((m) => (
@@ -282,6 +302,22 @@ function AssistantConversation() {
       </div>
 
       <div className="assistant-quick">
+        {mockupMode &&
+          [
+            { path: paths.screening, label: 'Sample Screening' },
+            { path: paths.research, label: 'Research & Insights' },
+            { path: paths.hospitals, label: 'Find Care' },
+            { path: paths.register, label: 'Sign Up' },
+          ].map((item) => (
+            <Link
+              className="chip-button"
+              key={item.path}
+              to={item.path}
+              onClick={() => setOpen(false)}
+            >
+              {item.label}
+            </Link>
+          ))}
         {screening && (
           <label className="small">
             <input
@@ -307,7 +343,7 @@ function AssistantConversation() {
             {t.explainResult}
           </button>
         )}
-        {messages.length === 0 && (
+        {!mockupMode && messages.length === 0 && (
           <button
             type="button"
             className="chip-button"
@@ -317,7 +353,8 @@ function AssistantConversation() {
             Open screening
           </button>
         )}
-        {messages.length === 0 &&
+        {!mockupMode &&
+          messages.length === 0 &&
           t.quick.map((q) => (
             <button
               key={q}
@@ -341,7 +378,7 @@ function AssistantConversation() {
           className="input assistant-input"
           rows={2}
           maxLength={2000}
-          placeholder={t.placeholder}
+          placeholder={mockupMode ? 'Try "Open research"' : t.placeholder}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {

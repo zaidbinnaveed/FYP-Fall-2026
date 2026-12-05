@@ -56,16 +56,7 @@ export async function askAssistant(
   page?: string,
 ): Promise<DoneEvent> {
   if (mockupMode) {
-    return {
-      message_id: crypto.randomUUID(),
-      route: 'fallback',
-      content:
-        'This mockup can open pages for you. Try asking “Open research” or “Open screening”. Live answers are available in the local research app.',
-      helplines: [],
-      links: [],
-      proposed_action: null,
-      disclaimer: '',
-    };
+    throw new ApiError(503, null, 'Live AI answers are unavailable in the public preview.');
   }
   const body: Record<string, unknown> = {
     page,
