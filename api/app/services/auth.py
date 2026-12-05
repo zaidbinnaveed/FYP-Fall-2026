@@ -159,7 +159,9 @@ class AuthService:
             now=now,
         )
         await self._uow.commit()
-        self._email.send_verification_email(user.email, self._link("/verify-email", raw))
+        await run_in_threadpool(
+            self._email.send_verification_email, user.email, self._link("/verify-email", raw)
+        )
 
     async def _issue_tokens(self, user: User, now: datetime) -> Tokens:
         raw = new_opaque_token()
@@ -377,7 +379,9 @@ class AuthService:
         )
         await self._audit("auth.password_reset_requested", now, user)
         await self._uow.commit()
-        self._email.send_reset_email(user.email, self._link("/reset-password", raw))
+        await run_in_threadpool(
+            self._email.send_reset_email, user.email, self._link("/reset-password", raw)
+        )
 
     async def confirm_password_reset(self, token: str, new_password: str) -> None:
         now = self._clock()

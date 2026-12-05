@@ -49,6 +49,7 @@ class ScreeningContextIn(BaseModel):
 class AssistantMessageIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    page: str | None = Field(default=None, max_length=64)
     content: str = Field(min_length=1, max_length=MAX_CONTENT_CHARS)
     history: list[HistoryTurnIn] = Field(default_factory=list, max_length=MAX_HISTORY)
     screening_context: ScreeningContextIn | None = None

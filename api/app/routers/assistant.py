@@ -122,7 +122,7 @@ async def post_message(
     history = [HistoryTurn(role=t.role, content=t.content) for t in body.history]
     # The whole pipeline, including the output check on the FULL reply, finishes here, before
     # the response object exists. Nothing can reach the client earlier.
-    reply = await service.handle_message(body.content, history, context)
+    reply = await service.handle_message(body.content, history, context, body.page)
     events = sse_events(reply)
 
     async def stream() -> AsyncIterator[dict[str, str]]:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
+from app.core.errors import AppError
 from app.routers.deps import AuthServiceDep, CurrentUser
 from app.schemas.auth import MeOut, UserOut
 
@@ -24,3 +25,10 @@ async def me(user: CurrentUser, service: AuthServiceDep) -> MeOut:
         ),
         profile=await service.get_profile(user),
     )
+
+
+@router.get("/admin-access")
+async def admin_access(user: CurrentUser) -> dict[str, bool]:
+    if user.role != "admin":
+        raise AppError(403, "FORBIDDEN", "Administrator access is required.")
+    return {"authorized": True}

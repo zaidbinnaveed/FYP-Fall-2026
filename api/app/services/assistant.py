@@ -11,6 +11,7 @@ The pipeline returns the complete, checked reply; the router streams it only aft
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 from dataclasses import dataclass, field
 from typing import Literal
@@ -30,6 +31,13 @@ logger = logging.getLogger("app.services.assistant")
 Intent = Literal["support", "medical_decision"]
 Route = Literal["answer", "escalation", "refusal", "safe_redirect", "fallback"]
 
+ROUTE_MARKER = re.compile(r"\[\[route:([^\]\s]+)\]\]")
+MEDICAL_SOURCES = {
+    "national cancer institute": (
+        "https://www.cancer.gov/types/head-and-neck/patient/adult/lip-mouth-treatment-pdq"
+    ),
+    "medlineplus": "https://medlineplus.gov/oralcancer.html",
+}
 MAX_HISTORY_MESSAGES = 10  # SD6 msg 33: last 10 messages
 
 
@@ -113,6 +121,7 @@ class AssistantService:
         content: str,
         history: list[HistoryTurn],
         context: ScreeningContext | None,
+        page: str | None = None,
     ) -> list[ChatMessage]:
         """Provider payload. Every user-supplied text is PII-scrubbed here, before it leaves."""
         system = self.system_prompt
@@ -120,6 +129,8 @@ class AssistantService:
             prior = next((turn.content for turn in reversed(history) if turn.role == "user"), "")
             context_terms = "screening validation model selection shortcut" if context else ""
             system = self.knowledge.prompt_for(f"{content} {prior} {context_terms}")
+        if page and any(link.path == page for link in SITE_LINKS):
+            system += f"\nCurrent platform page: {page}\n"
         if context is not None:
             ctx = ScreeningContext(
                 model=scrub_pii(context.model).text,
@@ -140,6 +151,7 @@ class AssistantService:
         content: str,
         history: list[HistoryTurn] | None = None,
         context: ScreeningContext | None = None,
+        page: str | None = None,
     ) -> AssistantReply:
         message_id = str(uuid.uuid4())
         history = history or []
@@ -179,7 +191,7 @@ class AssistantService:
                 proposed_action=FIND_HOSPITALS,
             )
 
-        messages = self.build_messages(content, history, context)
+        messages = self.build_messages(content, history, context, page)
         try:
             result = await self.llm.chat_completion(messages)
         except LlmError as exc:
@@ -196,7 +208,9 @@ class AssistantService:
                 model=self.llm.model,
             )
 
-        output = check_output(result.content)
+        destinations = set(ROUTE_MARKER.findall(result.content))
+        content = ROUTE_MARKER.sub("", result.content).strip()
+        output = check_output(content)
         if not output.passed:
             logger.warning(
                 "assistant output blocked",
@@ -213,12 +227,20 @@ class AssistantService:
                 llm_latency_ms=result.latency_ms,
             )
 
-        offers_hospitals = context is not None or HOSPITALS_OFFER.lower() in result.content.lower()
+        source_urls = [
+            url
+            for name, url in MEDICAL_SOURCES.items()
+            if name in content.lower() and url not in content
+        ]
+        if source_urls:
+            content += "\n\n" + "\n".join(source_urls)
+        offers_hospitals = context is not None or HOSPITALS_OFFER.lower() in content.lower()
         return AssistantReply(
             message_id=message_id,
             route="answer",
             intent="support",
-            content=finalize_reply(result.content),
+            content=content,
+            links=[link for link in SITE_LINKS if link.path in destinations][:1],
             safety_flag=False,
             proposed_action=FIND_HOSPITALS if offers_hospitals else None,
             model=result.model,

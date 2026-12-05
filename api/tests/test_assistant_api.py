@@ -74,7 +74,7 @@ def test_answer_streams_meta_deltas_then_done(chat: TestClient, fake: FakeLlmAda
     assert "".join(data["text"] for name, data in events if name == "delta") == done["content"]
     assert done["route"] == "answer"
     assert done["intent"] == "support"
-    assert done["content"].endswith(CONSULT_LINE)
+    assert not done["content"].endswith(CONSULT_LINE)
     assert done["disclaimer"] == DISCLAIMER
     assert done["proposed_action"] == {
         "type": "find_hospitals",
@@ -287,7 +287,9 @@ def test_aster_knowledge_covers_site_and_general_education() -> None:
     assert "biopsy" in knowledge.system_prompt
     assert "no in-app ranking" in knowledge.system_prompt
     assert "/fyp2/prescriptions" in knowledge.system_prompt
-    assert any(section.startswith("docs/UI_DEMO.md") for section in knowledge.included)
+    assert any(
+        section.startswith("docs/results/MODEL_SELECTION.md") for section in knowledge.included
+    )
     targeted = knowledge.prompt_for("What was the test AUC for EfficientNet-B0?")
     assert "[Source: docs/results/" in targeted
     assert len(targeted) < len(knowledge.system_prompt)

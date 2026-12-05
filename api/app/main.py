@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
 from app import __version__
-from app.adapters.email import ConsoleEmailAdapter
+from app.adapters.email import ConsoleEmailAdapter, SmtpEmailAdapter
 from app.adapters.google_identity import GoogleIdTokenVerifier
 from app.adapters.inference import HttpInferenceAdapter
 from app.adapters.llm import GroqLlmAdapter
@@ -25,7 +25,7 @@ from app.core.request_id import REQUEST_ID_HEADER, RequestIdMiddleware
 from app.core.time import utc_now
 from app.db.session import create_engine, create_schema, create_session_factory, ping
 from app.guardrails.rate_limit import SlidingWindowRateLimiter
-from app.routers import assistant, auth, health, screenings, users
+from app.routers import assistant, auth, contact, health, screenings, users
 from app.services.assistant import AssistantService
 from app.services.assistant_knowledge import build_knowledge, default_docs_root
 from app.services.screening import ExplanationSigner, ScreeningService
@@ -58,10 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.uses_sqlite:
             # Demo profile: no Alembic for SQLite; the account tables are created here.
             await create_schema(engine)
-            logger.warning(
-                "demo profile: SQLite database, tables created at startup; "
-                "emails are written to this log (SMTP is FYP-II)"
-            )
+            logger.warning("Local SQLite profile: database tables initialized.")
         yield
         await engine.dispose()
 
@@ -77,7 +74,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.session_factory = create_session_factory(engine)
     app.state.storage = storage
-    app.state.email = ConsoleEmailAdapter(
+    app.state.smtp = (
+        SmtpEmailAdapter(
+            settings.smtp_host,
+            settings.smtp_port,
+            settings.smtp_username,
+            settings.smtp_password.get_secret_value(),
+            settings.smtp_from,
+        )
+        if settings.email_configured
+        else None
+    )
+    app.state.contact_rate_limiter = SlidingWindowRateLimiter(4, window_seconds=600.0)
+    app.state.email = app.state.smtp or ConsoleEmailAdapter(
         Path(settings.demo_outbox_file) if settings.demo_outbox_file else None
     )
     upload_dir = (
@@ -130,5 +139,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(assistant.router)
     app.include_router(screenings.router)
     app.include_router(auth.router)
+    app.include_router(contact.router)
     app.include_router(users.router)
     return app

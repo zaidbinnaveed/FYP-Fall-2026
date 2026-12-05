@@ -69,7 +69,7 @@ class Settings(BaseSettings):
     readiness_timeout_seconds: float = Field(default=2.0, gt=0)
 
     # Guarded project assistant (errata E18 update, 1 Dec 2026). Groq OpenAI-compatible API.
-    # An empty key is allowed: the assistant then always answers with the canned fallback reply.
+    # An empty key is allowed and leaves provider-backed answers unavailable.
     groq_api_key: SecretStr = SecretStr("")
     groq_model: str = Field(default="openai/gpt-oss-120b", min_length=1)
     groq_base_url: str = "https://api.groq.com/openai/v1"
@@ -95,7 +95,21 @@ class Settings(BaseSettings):
     public_app_url: str = "http://localhost:5173"
     # OAuth client ID for Google sign-in; empty = Google sign-in is not configured.
     google_client_id: str = ""
+    smtp_host: str = ""
+    smtp_port: int = Field(default=587, gt=0, le=65535)
+    smtp_username: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    smtp_from: str = ""
     maps_api_key: SecretStr = SecretStr("")
+
+    @property
+    def email_configured(self) -> bool:
+        return bool(
+            self.smtp_host
+            and self.smtp_username
+            and self.smtp_password.get_secret_value()
+            and self.smtp_from
+        )
 
     @model_validator(mode="before")
     @classmethod

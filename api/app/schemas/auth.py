@@ -133,6 +133,7 @@ class GoogleSignInIn(_Strict):
 class AuthConfigOut(BaseModel):
     google_client_id: str | None
     demo_mode: bool
+    email_delivery: bool = False
 
 
 class UserOut(BaseModel):
