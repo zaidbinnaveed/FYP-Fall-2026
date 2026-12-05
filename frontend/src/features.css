@@ -679,3 +679,30 @@
     height: min(40rem, calc(100dvh - 1.5rem));
   }
 }
+
+.assistant-panel {
+  border-radius: 18px;
+  box-shadow: 0 14px 44px #12312730;
+}
+.assistant-head {
+  background: #193a30;
+}
+.assistant-head .btn--ghost {
+  color: #f4f9f4;
+}
+.assistant-log {
+  background: #f5f8f3;
+}
+.assistant-log .rich-text a {
+  color: #154c37;
+  text-decoration: underline;
+}
+.assistant-log .assistant-msg {
+  line-height: 1.55;
+}
+.assistant-quick label {
+  flex-basis: 100%;
+}
+.assistant-quick label input {
+  margin-inline-end: 0.45rem;
+}

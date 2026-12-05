@@ -1,4 +1,5 @@
 import type { Outcome } from '../domain/outcome';
+import { withSession } from './auth';
 import { ApiError, rawRequest, request, toApiError } from './http';
 
 export interface ScreeningModel {
@@ -44,8 +45,9 @@ export interface ScreeningDetail {
 }
 
 export const screeningsApi = {
-  models: () => request<ScreeningModel[]>('/screenings/models'),
-  get: (id: string) => request<ScreeningDetail>(`/screenings/${encodeURIComponent(id)}`),
+  models: () => withSession(() => request<ScreeningModel[]>('/screenings/models')),
+  get: (id: string) =>
+    withSession(() => request<ScreeningDetail>(`/screenings/${encodeURIComponent(id)}`)),
   async create(
     file: File,
     modelVersionId: string | null,
@@ -54,9 +56,11 @@ export const screeningsApi = {
     form.append('image', file, file.name);
     form.append('mode', 'primary');
     if (modelVersionId) form.append('model_version_id', modelVersionId);
-    const response = await rawRequest('/screenings', { method: 'POST', body: form });
-    if (!response.ok) throw await toApiError(response);
-    return (await response.json()) as { screening_id: string; status: string };
+    return withSession(async () => {
+      const response = await rawRequest('/screenings', { method: 'POST', body: form });
+      if (!response.ok) throw await toApiError(response);
+      return (await response.json()) as { screening_id: string; status: string };
+    });
   },
 };
 

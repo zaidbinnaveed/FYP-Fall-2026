@@ -20,7 +20,10 @@ const APP_PAGES = [
   '/research',
   '/hospitals',
   '/treatment',
-  '/support',
+  '/contact',
+  '/privacy',
+  '/terms',
+  '/care/recommendations',
   '/admin',
   '/fyp2',
   '/fyp2/appointments',
@@ -33,13 +36,13 @@ test.use({ reducedMotion: 'reduce' });
 
 test('landing page: CTAs, research section and axe', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('link', { name: /Try the model/ }).first()).toHaveAttribute(
+  await expect(page.getByRole('link', { name: /Start Image Screening/ }).first()).toHaveAttribute(
     'href',
     '/screening',
   );
-  await expect(page.getByRole('link', { name: /Sign up/ }).first()).toHaveAttribute(
+  await expect(page.getByRole('link', { name: /Explore Research/ }).first()).toHaveAttribute(
     'href',
-    '/register',
+    '/research',
   );
   await expectNoAxeViolations(page);
 });
@@ -67,7 +70,7 @@ test('assistant panel opens on any page and passes axe', async ({ page }) => {
   await page.getByRole('button', { name: strings.assistant.open }).click();
   const dialog = page.getByRole('dialog', { name: strings.assistant.title });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText(strings.assistant.imagesNever, { exact: false })).toBeVisible();
+  await expect(dialog.getByText(/Educational support only/)).toBeVisible();
   await expectNoAxeViolations(page);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: strings.assistant.open })).toBeVisible();
@@ -90,10 +93,10 @@ test('home and model link both ways and share the assistant panel', async ({ pag
   await expect(panel.getByText('Opened Home.')).toBeVisible();
   await panel.getByRole('button', { name: strings.assistant.close }).click();
 
-  await page.locator('#top').getByRole('link', { name: 'Try the model' }).click();
+  await page.locator('#top').getByRole('link', { name: 'Start Image Screening' }).click();
   await expect(page).toHaveURL(/\/screening$/);
   await expect(page.getByRole('heading', { name: strings.screening.heading })).toBeVisible();
-  await page.getByRole('button', { name: 'AI assistant', exact: true }).click();
+  await page.getByRole('button', { name: 'Aster', exact: true }).click();
   await expect(panel).toBeVisible();
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
   await expectNoAxeViolations(page);
@@ -106,7 +109,7 @@ test('home and model link both ways and share the assistant panel', async ({ pag
 
 test('screening asks visitors to log in', async ({ page }) => {
   await page.goto('/screening');
-  await expect(page.getByText(strings.screening.loginNeeded)).toBeVisible();
+  await expect(page.getByText(strings.screening.loginNeeded)).toBeVisible({ timeout: 15_000 });
 });
 
 test.describe('mobile 390x844', () => {

@@ -19,7 +19,7 @@ if (Test-Path $envFile) {
         if ($line -match '^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$') { $secrets[$Matches[1]] = $Matches[2] }
     }
 }
-if (-not $secrets["GROQ_API_KEY"]) { Write-Host "GROQ_API_KEY not set: the assistant will use its offline fallback reply." -ForegroundColor Yellow }
+if (-not $secrets["GROQ_API_KEY"]) { Write-Host "GROQ_API_KEY not set: provider-backed Aster answers will be unavailable." -ForegroundColor Yellow }
 if (-not $secrets["GOOGLE_CLIENT_ID"]) { Write-Host "GOOGLE_CLIENT_ID not set: Google sign-in shows 'not configured'." -ForegroundColor Yellow }
 
 function Start-Window([string]$Title, [string]$Dir, [hashtable]$Vars, [string]$Command) {
@@ -49,7 +49,7 @@ $inferenceVars += @{
     INFERENCE_UPLOAD_DIR   = "$demo\uploads"
     EXPLANATION_DIR        = "$demo\explanations"
 }
-Start-Window "OSCC inference :8001" (Join-Path $repo "inference") $inferenceVars "uv run --offline uvicorn inference_service.main:create_app --factory --host 127.0.0.1 --port 8001"
+Start-Window "OSCC inference :8001" (Join-Path $repo "inference") $inferenceVars "& '$InferenceVenv\Scripts\python.exe' -m uvicorn inference_service.main:create_app --factory --host 127.0.0.1 --port 8001"
 
 $apiVars = $common.Clone()
 $apiVars += @{
@@ -62,7 +62,7 @@ $apiVars += @{
     CORS_ALLOWED_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173"
     PUBLIC_APP_URL       = "http://127.0.0.1:5173"
 }
-foreach ($key in "GROQ_API_KEY", "GROQ_MODEL", "GOOGLE_CLIENT_ID", "JWT_SECRET", "HELPLINE_TEXT") {
+foreach ($key in "GROQ_API_KEY", "GROQ_MODEL", "GOOGLE_CLIENT_ID", "JWT_SECRET", "HELPLINE_TEXT", "SMTP_HOST", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_FROM") {
     if ($secrets[$key]) { $apiVars[$key] = $secrets[$key] }
 }
 Start-Window "OSCC API :8000" (Join-Path $repo "api") $apiVars "uv run uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000"

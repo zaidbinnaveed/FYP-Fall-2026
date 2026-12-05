@@ -2,7 +2,6 @@ import { Award, Medal } from 'lucide-react';
 import type { Benchmark, BenchmarkRow, ReportContext } from '../api/types';
 import { SourceBadge } from '../components/SourceBadge';
 import { hasMetrics } from '../domain/benchmark';
-import { CountUp } from '../vendor/cairn/Cairn';
 import { copy } from './copy';
 import { aucText, buildResultsView, displayName, formatCount, position } from './results';
 
@@ -44,7 +43,7 @@ function ModelTable({
 }) {
   if (rows.length === 0) return null;
   return (
-    <div className="ln-table-card" data-reveal="">
+    <div className="ln-table-card">
       <h3 className="ln-table-heading">{heading}</h3>
       <div className="ln-table-scroll">
         <table className="ln-table">
@@ -103,13 +102,7 @@ function ModelTable({
   );
 }
 
-function DatasetStats({
-  context,
-  reduced,
-}: {
-  context: ReportContext | null | undefined;
-  reduced: boolean;
-}) {
+function DatasetStats({ context }: { context: ReportContext | null | undefined }) {
   const dataset = context?.dataset ?? null;
   if (!dataset) {
     return <p className="ln-muted-note">{t.datasetUnavailable}</p>;
@@ -123,12 +116,10 @@ function DatasetStats({
   return (
     <dl className="cnl-stat-grid ln-stats">
       {items.map((item) => (
-        <div key={item.label} className="cnl-stat" data-reveal="">
+        <div key={item.label} className="cnl-stat">
           <dt className="cnl-sr">{item.label}</dt>
           <dd>
-            <b>
-              <CountUp value={item.value} format={formatCount} reduced={reduced} />
-            </b>
+            <b>{formatCount(item.value)}</b>
             <span className="cnl-stat-label" aria-hidden="true">
               {item.label}
             </span>
@@ -142,11 +133,9 @@ function DatasetStats({
 export function ResultsSection({
   benchmark,
   context,
-  reduced,
 }: {
   benchmark: Benchmark | undefined;
   context: ReportContext | null | undefined;
-  reduced: boolean;
 }) {
   const view = benchmark ? buildResultsView(benchmark) : null;
   return (
@@ -171,7 +160,7 @@ export function ResultsSection({
       </div>
 
       <h3 className="cnl-sr">{t.datasetHeading}</h3>
-      <DatasetStats context={context} reduced={reduced} />
+      <DatasetStats context={context} />
 
       {view && benchmark ? (
         <>
@@ -195,7 +184,7 @@ export function ResultsSection({
             />
           </div>
           {view.showSelectionNote ? (
-            <aside className="ln-selection" aria-labelledby="selection-title" data-reveal="">
+            <aside className="ln-selection" aria-labelledby="selection-title">
               <h3 id="selection-title">{t.selectionTitle}</h3>
               <p>{t.selectionRule}</p>
               <p>

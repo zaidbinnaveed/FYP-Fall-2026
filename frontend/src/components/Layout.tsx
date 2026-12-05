@@ -1,6 +1,4 @@
 import {
-  ChartColumn,
-  FlaskConical,
   Check,
   Hospital,
   LogOut,
@@ -18,6 +16,8 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../auth/context';
 import { mockupMode } from '../mockupMode';
 import { flowSteps, isFlowPath, navItems, paths } from '../navigation';
+import { useToast } from './toastContext';
+import { SiteFooter } from './SiteFooter';
 import { strings } from '../strings';
 
 const NAV_ICONS: Record<string, LucideIcon> = {
@@ -25,8 +25,7 @@ const NAV_ICONS: Record<string, LucideIcon> = {
   [paths.research]: ScanSearch,
   [paths.hospitals]: Hospital,
   [paths.treatment]: Pill,
-  [paths.fyp2]: FlaskConical,
-  [paths.admin]: ChartColumn,
+  [paths.fyp2]: Pill,
 };
 
 function FlowSteps() {
@@ -65,6 +64,19 @@ function initials(name: string): string {
 
 export function Account() {
   const { user, signOut } = useAuth();
+  const { show } = useToast();
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function logOut() {
+    setSigningOut(true);
+    try {
+      await signOut();
+    } catch {
+      show('Sign-out could not be completed. Please try again.');
+    } finally {
+      setSigningOut(false);
+    }
+  }
   if (!user) {
     return (
       <div className="account">
@@ -82,8 +94,14 @@ export function Account() {
       <span className="avatar" aria-hidden="true">
         {initials(user.full_name)}
       </span>
+      {user.role === 'admin' && <Link to={paths.admin}>Administration</Link>}
       <span className="account-name">{strings.signedInAs(user.full_name)}</span>
-      <button type="button" className="btn btn--ghost btn--sm" onClick={() => void signOut()}>
+      <button
+        type="button"
+        className="btn btn--ghost btn--sm"
+        disabled={signingOut}
+        onClick={() => void logOut()}
+      >
         <LogOut aria-hidden="true" size={16} />
         {strings.logOut}
       </button>
@@ -159,9 +177,6 @@ export function Layout() {
             <div id="site-menu" className={menuOpen ? 'site-menu site-menu--open' : 'site-menu'}>
               <nav aria-label={strings.primaryNavLabel} className="primary-nav">
                 <NavGroup group="patient" onNavigate={() => setMenuOpen(false)} />
-                <span className="nav-divider" aria-hidden="true" />
-                <span className="nav-role">{strings.navAdminGroup}</span>
-                <NavGroup group="admin" onNavigate={() => setMenuOpen(false)} />
               </nav>
               {!mockupMode && <Account />}
             </div>
@@ -174,11 +189,7 @@ export function Layout() {
           <Outlet />
         </main>
       </div>
-      <footer className="site-footer">
-        <div className="container">
-          <p>{strings.footer}</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

@@ -1,0 +1,17 @@
+{$OSCC_SITE_HOST} {
+    encode zstd gzip
+
+    handle /api/* {
+        reverse_proxy {$OSCC_API_UPSTREAM} {
+            flush_interval -1
+        }
+    }
+
+    handle {
+        root * {$OSCC_SITE_ROOT}
+        try_files {path} /index.html
+        @shell path /index.html
+        header @shell Cache-Control "no-cache"
+        file_server
+    }
+}

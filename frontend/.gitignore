@@ -1,5 +1,7 @@
-# Research report copied by `npm run sync-report` (generated from run folders; never committed)
-public/report/
+# Bundle only the reviewed aggregate report used by the public research pages.
+public/report/*
+!public/report/summary.json
+!public/report/context.json
 
 # Playwright output
 test-results/

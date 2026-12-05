@@ -1,15 +1,25 @@
 import { Fragment, type ReactNode } from 'react';
 
+const medicalSources = [
+  'https://www.cancer.gov/types/head-and-neck/patient/adult/lip-mouth-treatment-pdq',
+  'https://medlineplus.gov/oralcancer.html',
+];
+
 function inline(text: string): ReactNode[] {
-  return text
-    .split(/(\*\*[^*]+\*\*)/g)
-    .map((part, i) =>
-      part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
-        <strong key={i}>{part.slice(2, -2)}</strong>
-      ) : (
-        <Fragment key={i}>{part.replace(/\*([^*]+)\*/g, '$1')}</Fragment>
-      ),
-    );
+  return text.split(/(\*\*[^*]+\*\*|https:\/\/[^\s)\]]+)/g).map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return <strong key={i}>{part.slice(2, -2)}</strong>;
+    }
+    const url = part.replace(/[.,]$/, '');
+    if (medicalSources.includes(url)) {
+      return (
+        <a key={i} href={url} target="_blank" rel="noreferrer">
+          {url.includes('medlineplus') ? 'MedlinePlus' : 'National Cancer Institute'}
+        </a>
+      );
+    }
+    return <Fragment key={i}>{part.replace(/\*([^*]+)\*/g, '$1')}</Fragment>;
+  });
 }
 
 export function RichText({ text }: { text: string }) {

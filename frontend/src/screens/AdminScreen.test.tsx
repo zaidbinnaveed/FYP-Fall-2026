@@ -1,8 +1,16 @@
 import { screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { json, mockFetch, SIGNED_IN } from '../test/fetchMock';
 import { api } from '../api';
 import { strings } from '../strings';
 import { defined, expectNoAxeViolations, renderApp } from '../test/render';
+
+beforeEach(() => {
+  mockFetch({
+    '/users/me': () => json(200, { ...SIGNED_IN, user: { ...SIGNED_IN.user, role: 'admin' } }),
+    '/users/admin-access': () => json(200, { authorized: true }),
+  });
+});
 
 afterEach(() => {
   vi.restoreAllMocks();

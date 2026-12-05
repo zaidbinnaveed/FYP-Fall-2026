@@ -90,7 +90,7 @@ function Result({
   preview: string | null;
   onReset: () => void;
 }) {
-  const { ask } = useAssistant();
+  const { setOpen } = useAssistant();
   const benchmark = useQuery({
     queryKey: ['benchmark'],
     queryFn: () => api.getBenchmark(),
@@ -114,6 +114,16 @@ function Result({
           <p className="outcome-text" data-testid="outcome-text">
             {strings.outcomeText[prediction.outcome]}
           </p>
+          <p className="small muted">
+            The score describes the model output for this image. It cannot estimate your chance of
+            having cancer.
+          </p>
+          {prediction.outcome === 'inconclusive' && (
+            <p className="small muted">
+              The score falls in the band around the decision threshold. Discuss the tissue findings
+              with the clinician who requested the test.
+            </p>
+          )}
           <ConfidenceBand
             probability={prediction.oscc_probability}
             tau={prediction.decision_threshold}
@@ -201,7 +211,7 @@ function Result({
             <button
               type="button"
               className="btn btn--primary btn--block"
-              onClick={() => ask(strings.assistant.explainPrompt)}
+              onClick={() => setOpen(true)}
             >
               <Sparkles aria-hidden="true" size={18} />
               {t.explain}
@@ -254,7 +264,10 @@ export function ScreeningScreen() {
         tau: prediction.decision_threshold,
         margin: prediction.inconclusive_margin,
       });
+    } else {
+      setScreening(null);
     }
+    return () => setScreening(null);
   }, [prediction, setScreening]);
 
   function choose(next: File | null) {
@@ -294,7 +307,12 @@ export function ScreeningScreen() {
     }
   }
 
-  if (!ready) return null;
+  if (!ready)
+    return (
+      <p className="small muted" role="status">
+        Checking your session...
+      </p>
+    );
   if (!user) {
     return (
       <>
@@ -421,7 +439,9 @@ export function ScreeningScreen() {
 
         <div className="stack">
           <section className="card" aria-labelledby="deployed-model-heading">
-            <h2 id="deployed-model-heading" className="card-title">{t.modelHeading}</h2>
+            <h2 id="deployed-model-heading" className="card-title">
+              {t.modelHeading}
+            </h2>
             {models.isPending ? (
               <Skeleton lines={2} />
             ) : models.isError ? (

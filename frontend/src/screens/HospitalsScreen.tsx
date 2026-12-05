@@ -1,3 +1,6 @@
+import { Link } from 'react-router';
+import { comingSoon } from '../features';
+import { paths } from '../navigation';
 import { ExternalLink, LocateFixed, MapPin, Search, Sparkles } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { PageHeader } from '../components/PageHeader';
@@ -118,20 +121,13 @@ export function HospitalsScreen() {
         <section className="card care-fyp2" aria-labelledby="fyp2-heading">
           <span className="badge badge--warning">
             <Sparkles aria-hidden="true" size={12} />
-            {strings.fyp2}
+            {comingSoon}
           </span>
           <h2 id="fyp2-heading" className="card-title">
             {t.fyp2Heading}
           </h2>
           <p className="muted">{t.fyp2Text}</p>
-          <ol className="care-ghost" aria-hidden="true">
-            {[1, 2, 3].map((i) => (
-              <li key={i}>
-                <span className="skeleton" />
-                <span className="skeleton" />
-              </li>
-            ))}
-          </ol>
+          <Link to={paths.recommendations}>Advanced hospital recommendations</Link>
         </section>
       </div>
     </>

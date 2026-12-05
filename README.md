@@ -4,7 +4,7 @@ A reproducible comparison of CNNs, a Vision Transformer and classical baselines 
 
 [Final report](docs/submission/FYP-I%20Report.docx) · [Defense slides](docs/submission/OSCC%20Presentation.pptx) · [Model selection](docs/results/MODEL_SELECTION.md) · [Run record](docs/results/FYP1_RUN_RECORD.md) · [Demo guide](docs/UI_DEMO.md) · [Verification record](docs/submission/Implementation%20Verification.docx)
 
-[Hosted UI mockup](https://oscc-health-intelligence.vercel.app/) uses sample screening results. The local setup runs the live model, accounts, and assistant.
+See the [product deployment guide](docs/PRODUCT_DEPLOYMENT.md) for the live stack, Google sign-in, and contact delivery.
 
 ## Research question
 

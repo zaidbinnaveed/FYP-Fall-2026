@@ -76,7 +76,7 @@ describe('Find care (location and Google Maps hand-off)', () => {
   it('badges in-app ranking as FYP-II and lists no hospital records', () => {
     renderApp('/hospitals');
     expect(screen.getByRole('heading', { name: t.fyp2Heading })).toBeVisible();
-    expect(screen.getByText(strings.fyp2)).toBeVisible();
+    expect(screen.getByText('Coming Soon')).toBeVisible();
     expect(document.querySelector('a[href^="tel:"]')).toBeNull();
   });
 });

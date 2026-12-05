@@ -28,7 +28,7 @@
   width: 100%;
   box-sizing: border-box;
   background-color: var(--nf-page);
-  background-image: repeating-linear-gradient(135deg, var(--nf-hatch) 0 1px, transparent 1px 10px);
+
   color: var(--nf-ink);
   font-family: var(--nf-sans);
   font-size: 15px;

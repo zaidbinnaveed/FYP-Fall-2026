@@ -1,9 +1,24 @@
+import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import axe from 'axe-core';
 import { MemoryRouter } from 'react-router';
 import { expect } from 'vitest';
+import { ToastProvider } from '../components/Toast';
 import { App } from '../App';
+
+export function renderComponent(component: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <ToastProvider>
+          <main>{component}</main>
+        </ToastProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
 
 export function renderApp(path: string, state?: unknown) {
   const client = new QueryClient({

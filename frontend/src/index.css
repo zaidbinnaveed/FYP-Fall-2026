@@ -2005,8 +2005,7 @@ main:focus {
 :root {
   --oscc-page-backdrop:
     radial-gradient(ellipse at 12% 0%, #c6d9cd88, transparent 42%),
-    radial-gradient(ellipse at 94% 30%, #d9cfe35c, transparent 44%),
-    repeating-linear-gradient(115deg, #325d5120 0 1px, transparent 1px 28px), #edf2ec;
+    radial-gradient(ellipse at 94% 30%, #d9cfe35c, transparent 44%), #edf2ec;
 }
 
 .editorial-app {
@@ -2062,4 +2061,36 @@ main:focus {
   color: #264c3c;
   background: #e4ebdc;
   border-radius: 13px;
+}
+
+.product-footer {
+  padding-block: 2.5rem;
+  padding-bottom: 4.5rem;
+}
+.product-footer nav,
+.product-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.25rem;
+  align-items: center;
+  margin-block: 1rem;
+}
+.product-footer p {
+  margin-block: 0.5rem;
+}
+.product-panel {
+  max-width: 48rem;
+  margin-inline: auto;
+  padding: clamp(1.25rem, 4vw, 2.75rem);
+}
+.product-panel form {
+  margin-top: 1.5rem;
+}
+
+.preview-mode {
+  margin: 0;
+  padding: 0.6rem 1rem;
+  background: #faf1db;
+  color: #544018;
+  text-align: center;
 }

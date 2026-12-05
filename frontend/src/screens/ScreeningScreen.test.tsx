@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Prediction } from '../api/screenings';
 import { classifyOutcome } from '../domain/outcome';
@@ -173,8 +173,7 @@ describe('Screening page (UC-SCR-01, UC-SCR-02) with the real model behind the A
     expect(screen.getByRole('link', { name: t.findCare })).toHaveAttribute('href', '/hospitals');
     fireEvent.click(screen.getByRole('button', { name: t.explain }));
     const dialog = await screen.findByRole('dialog', { name: strings.assistant.title });
-    await waitFor(() =>
-      expect(within(dialog).getByText(strings.assistant.explainPrompt)).toBeVisible(),
-    );
+    expect(within(dialog).getByRole('checkbox', { name: /Share model/ })).not.toBeChecked();
+    expect(within(dialog).queryByText(strings.assistant.explainPrompt)).toBeNull();
   });
 });

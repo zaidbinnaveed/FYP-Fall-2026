@@ -1,0 +1,19 @@
+{
+  "runs": {
+    "tab_logreg": "20261123T094530Z_tab_logreg_42",
+    "tab_random_forest": "20261123T094558Z_tab_random_forest_42",
+    "tab_gradient_boosting": "20261123T095223Z_tab_gradient_boosting_42",
+    "resnet50": "20261130T052133Z_resnet50_42",
+    "efficientnet_b0": "20261130T054545Z_efficientnet_b0_42",
+    "densenet121": "20261130T061030Z_densenet121_42",
+    "vit_b_16": "20261130T064249Z_vit_b_16_42"
+  },
+  "dataset": {
+    "images": 1179,
+    "split": {
+      "train": 829,
+      "val": 174,
+      "test": 176
+    }
+  }
+}

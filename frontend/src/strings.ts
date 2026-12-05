@@ -3,7 +3,7 @@ import type { Outcome } from './domain/outcome';
 export const strings = {
   appName: 'OSCC Health Intelligence',
   skipToContent: 'Skip to main content',
-  demoBanner: 'Demo mode — research prototype, not a medical device',
+  demoBanner: 'Research use only. Screening cannot establish a diagnosis.',
   primaryNavLabel: 'Main',
   flowLabel: 'Screening steps',
   footer:
@@ -24,7 +24,7 @@ export const strings = {
     login: 'Log in',
     register: 'Register',
   },
-  signedInAs: (name: string) => `Signed in as ${name} (demo)`,
+  signedInAs: (name: string) => `Signed in as ${name}`,
   logOut: 'Log out',
 
   disclaimerHeading: 'Important',
@@ -52,7 +52,7 @@ export const strings = {
   passwordLabel: 'Password',
   nameLabel: 'Full name',
   loginSubmit: 'Log in',
-  registerSubmit: 'Create demo account',
+  registerSubmit: 'Create account',
   noAccount: 'No account yet?',
   haveAccount: 'Already registered?',
   demoUserName: 'Demo user',
@@ -76,7 +76,7 @@ export const strings = {
     `Demo: this is the fixed result of ${title}. No model was run on any image.`,
   resultFromFile: (fileName: string, title: string) =>
     `Demo: the file "${fileName}" was not analysed. ${title} was chosen from its file name.`,
-  probabilityLabel: 'OSCC probability (p)',
+  probabilityLabel: 'OSCC model score (p)',
   thresholdLabel: 'Threshold (τ)',
   marginLabel: 'Inconclusive margin (m)',
   modelVersionLabel: 'Model version',
@@ -108,7 +108,7 @@ export const strings = {
   } satisfies Record<Outcome, string>,
 
   compareHeading: 'Compare models',
-  researchHeading: 'Research results',
+  researchHeading: 'Research & Model Performance',
   researchIntro:
     'Test-set results of the four image models (CNN and Vision Transformer) and three tabular models, each with a 95% confidence interval. Numbers come from the saved run folders when the report is synced.',
   compareIntro:
@@ -294,7 +294,7 @@ export const strings = {
   supportTreatmentText: 'Keep track of the medicines on your prescription.',
 
   auth: {
-    loginLead: 'Welcome back. Log in to keep your screenings and reminders together.',
+    loginLead: 'Sign in to access Image Screening.',
     registerLead: 'Create an account with your email and a password you have not used elsewhere.',
     confirmPasswordLabel: 'Confirm password',
     showPassword: 'Show password',
@@ -311,7 +311,7 @@ export const strings = {
     forgotLead: 'Enter your account email and we will create a reset link.',
     forgotSubmit: 'Create reset link',
     forgotDone:
-      'If an account exists for that email, a reset link has been created. In this demo the link is printed in the API server console; sending it by email comes in FYP-II.',
+      'If an account exists for that email, follow the reset link to choose a new password.',
     resetHeading: 'Choose a new password',
     resetSubmit: 'Save new password',
     resetDone: 'Your password has been changed. You can now log in.',
@@ -320,14 +320,13 @@ export const strings = {
     verifyWorking: 'Checking your link…',
     verifyDone: 'Your email is verified. You can now log in.',
     registeredHeading: 'Check your verification link',
-    registered:
-      'Your account has been created. In this demo the verification link is printed in the API server console; sending it by email comes in FYP-II. Open the link, then log in.',
+    registered: 'Your account has been created. Open the verification link, then log in.',
     resend: 'Create a new verification link',
-    resendDone: 'A new verification link has been created in the API server console.',
+    resendDone: 'If verification is pending, a new link has been requested.',
     or: 'or',
     googleNotConfigured: 'Google sign-in is not configured on this server.',
     googleLoading: 'Loading Google sign-in…',
-    emailFyp2: 'Email delivery: FYP-II',
+    emailFyp2: 'Local development uses a private verification outbox.',
     errors: {
       INVALID_CREDENTIALS: 'The email or password is not correct.',
       ACCOUNT_LOCKED: 'Too many failed attempts. The account is locked until',
@@ -354,7 +353,12 @@ export const strings = {
     thinking: 'Thinking…',
     intro:
       'I am Aster, the OSCC Health Intelligence assistant. I can help you navigate the site, understand the research, or talk through a screening result at your pace.',
-    quick: ['What can I do on this site?', 'How good are the models?', 'What are the limitations?'],
+    quick: [
+      'What is oral cancer?',
+      'How does image screening work?',
+      'Find a healthcare facility',
+      'What can I do here?',
+    ],
     explainResult: 'Explain my screening result',
     explainPrompt:
       'Please explain my screening result in plain language: what the outcome band means, what τ and the margin mean, how well this model did on the test set, and the limitations.',
@@ -383,9 +387,8 @@ export const strings = {
     unavailable: 'Your location is not available right now. You can search by city instead.',
     timeout: 'Getting your location took too long. Try again or search by city.',
     unsupported: 'This browser cannot share a location. You can search by city instead.',
-    fyp2Heading: 'Nearest-hospital ranking via the Google Maps Places API',
-    fyp2Text:
-      'Ranking hospitals by distance and facility type inside this app needs the Places API and a verified hospital list. It arrives in FYP-II.',
+    fyp2Heading: 'Search and compare facilities',
+    fyp2Text: 'A planned service will help users find facilities by specialty and distance.',
     disclaimer:
       'Hospital information comes from Google Maps, not from this project. Call ahead to confirm services and opening hours.',
   },
@@ -393,12 +396,12 @@ export const strings = {
   fyp2: 'Coming in FYP-II',
 
   screening: {
-    heading: 'Screen an H&E image',
-    lead: 'Upload an oral histopathology image. Our trained model checks that it looks like an H&E slide, scores it patch by patch and shows where it looked.',
+    heading: 'Image Screening',
+    lead: 'Upload a microscope image of oral tissue stained with hematoxylin and eosin (H&E). The model scores patches of the image and shows which areas received attention.',
     loginNeeded: 'Log in or create an account to run the model. Screenings belong to your account.',
     modelHeading: 'Screening model',
     modelDefault: 'ViT-B/16 had the highest test AUC in the project comparison.',
-    modelsUnavailable: 'ViT-B/16 is unavailable. Check that the inference service and checkpoint are ready.',
+    modelsUnavailable: 'Image Screening is temporarily unavailable. Try again later.',
     submit: 'Run the model',
     another: 'Screen another image',
     steps: [
@@ -421,16 +424,15 @@ export const strings = {
     explanationMissing: 'No explanation map was produced for this image.',
     original: 'Your image',
     testPerformance: (auc: string) => `On the held-out test set this model reached AUC-ROC ${auc}.`,
-    explain: 'Explain this result',
+    explain: 'Discuss this result with Aster',
     findCare: 'Find care near you',
     errors: {
       NOT_HE_IMAGE:
         'This does not appear to be an H&E-stained histopathology image, so it was not scored. Upload a pink-and-purple H&E slide image.',
       UNSUPPORTED_FILE_TYPE: 'Choose a JPEG, PNG or TIFF image.',
       FILE_TOO_LARGE: 'The image is larger than 20 MB.',
-      SERVICE_UNAVAILABLE:
-        'The model service is not running. Start the inference service and try again.',
-      INFERENCE_TIMEOUT: 'The model took too long. Try EfficientNet-B0, which is faster on a CPU.',
+      SERVICE_UNAVAILABLE: 'The screening service is temporarily unavailable. Try again later.',
+      INFERENCE_TIMEOUT: 'The model took longer than expected. Please try again.',
       UNAUTHENTICATED: 'Your session has ended. Log in again.',
       fallback: 'The screening could not be completed. Please try again.',
     } as Record<string, string>,

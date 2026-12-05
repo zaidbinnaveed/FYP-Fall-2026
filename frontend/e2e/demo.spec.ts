@@ -46,14 +46,11 @@ test('landing → sign up → verify → log in → screen a real image → assi
   const password = 'Histology2026x';
 
   await page.goto('/');
-  await expect(page.getByRole('link', { name: /Try the model/ }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: /Start Image Screening/ }).first()).toBeVisible();
   await page.waitForTimeout(3000);
   await axe(page);
   await shot(page, 'landing');
-  await page
-    .getByRole('link', { name: /Sign up/ })
-    .first()
-    .click();
+  await page.goto('/register');
 
   await expect(
     page.getByRole('heading', { level: 1, name: strings.registerHeading }),
@@ -78,7 +75,11 @@ test('landing → sign up → verify → log in → screen a real image → assi
   await expect(
     page.getByRole('heading', { level: 1, name: strings.screening.heading }),
   ).toBeVisible();
-  await expect(page.getByRole('region', { name: strings.screening.modelHeading }).getByText('ViT-B/16')).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: strings.screening.modelHeading })
+      .getByText('ViT-B/16', { exact: true }),
+  ).toBeVisible();
   await axe(page);
   await shot(page, 'screening-upload');
   await page.getByLabel(strings.uploadFileLabel).setInputFiles(image);
@@ -107,6 +108,8 @@ test('landing → sign up → verify → log in → screen a real image → assi
   await page.getByRole('button', { name: strings.screening.explain }).click();
   const dialog = page.getByRole('dialog', { name: strings.assistant.title });
   await expect(dialog).toBeVisible();
+  await dialog.getByRole('checkbox', { name: /Share model/ }).check();
+  await dialog.getByRole('button', { name: strings.assistant.explainResult }).click();
   await expect(dialog.locator('.assistant-msg--assistant').last()).not.toHaveText(
     strings.assistant.thinking,
     {
@@ -133,6 +136,10 @@ test('landing → sign up → verify → log in → screen a real image → assi
   );
   await axe(page);
   await shot(page, 'find-care');
+  await page.getByRole('button', { name: strings.logOut }).click();
+  await expect(page.getByRole('link', { name: strings.nav.login })).toBeVisible();
+  await page.goto('/admin');
+  await expect(page).toHaveURL(/\/login$/);
 
   if (shots) {
     writeFileSync(

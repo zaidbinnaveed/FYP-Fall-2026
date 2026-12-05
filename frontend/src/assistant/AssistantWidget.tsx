@@ -1,6 +1,7 @@
 import { ArrowUpRight, Hospital, Send, Sparkles, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
+import { useAuth } from '../auth/context';
 import { ApiError } from '../api/http';
 import { strings } from '../strings';
 import { askAssistant, type DoneEvent, type Turn } from './client';
@@ -20,6 +21,11 @@ let counter = 0;
 const nextId = () => `m${(counter += 1)}`;
 
 export function AssistantWidget() {
+  const { user } = useAuth();
+  return <AssistantConversation key={user?.user_id ?? 'guest'} />;
+}
+
+function AssistantConversation() {
   const { open, setOpen, screening, pending, clearPending } = useAssistant();
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
@@ -30,6 +36,9 @@ export function AssistantWidget() {
   const titleId = useId();
   const greetingId = useId();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [sharedResult, setSharedResult] = useState<typeof screening>(null);
+  const sharingResult = screening !== null && sharedResult === screening;
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
@@ -51,13 +60,20 @@ export function AssistantWidget() {
         setMessages((previous) => [
           ...previous,
           { id: nextId(), role: 'user', content },
-          { id: nextId(), role: 'assistant', content: 'Opened ' + destination.label + '.' },
+          {
+            id: nextId(),
+            role: 'assistant',
+            content:
+              'Opened ' +
+              destination.label +
+              ('comingSoon' in destination ? '. This service is coming soon.' : '.'),
+          },
         ]);
         setInput('');
         void navigate(destination.path);
         return;
       }
-      const history: Turn[] = messages
+      const history: Turn[] = (sharedResult && !sharingResult ? [] : messages)
         .filter((m) => !m.error && m.content)
         .map(({ role, content: c }) => ({ role, content: c }));
       const userMsg: Message = { id: nextId(), role: 'user', content };
@@ -74,12 +90,13 @@ export function AssistantWidget() {
         const done = await askAssistant(
           content,
           history,
-          screening,
+          sharingResult ? screening : null,
           (delta) => {
             streamed += delta;
             update({ content: streamed });
           },
           controller.signal,
+          isSiteDestination(pathname) ? pathname : undefined,
         );
         update({ content: done.content, done });
       } catch (error) {
@@ -91,11 +108,12 @@ export function AssistantWidget() {
               )
             : null;
         update({ content: retry !== null ? t.rateLimited(retry) : t.failed, error: true });
+        setInput(content);
       } finally {
         setBusy(false);
       }
     },
-    [busy, messages, navigate, screening],
+    [busy, messages, navigate, pathname, screening, sharedResult, sharingResult],
   );
 
   useEffect(() => {
@@ -146,6 +164,20 @@ export function AssistantWidget() {
           <h2 id={titleId}>{t.title}</h2>
           <p>{t.subtitle}</p>
         </div>
+        {messages.length > 0 && (
+          <button
+            className="btn btn--ghost btn--sm"
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setMessages([]);
+              setInput('');
+              setSharedResult(null);
+            }}
+          >
+            New chat
+          </button>
+        )}
         <button
           type="button"
           className="icon-button"
@@ -185,6 +217,27 @@ export function AssistantWidget() {
               )
             ) : (
               <p>{m.content}</p>
+            )}
+            {m.done?.route === 'answer' && navigator.clipboard && (
+              <button
+                className="btn btn--ghost btn--sm"
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard.writeText(m.content).catch(() => setInput(m.content));
+                }}
+              >
+                Copy response
+              </button>
+            )}
+            {m.error && m === messages.at(-1) && (
+              <button
+                className="btn btn--secondary btn--sm"
+                type="button"
+                disabled={busy || !input.trim()}
+                onClick={() => void send(input)}
+              >
+                Retry
+              </button>
             )}
             {m.done && m.done.helplines.length > 0 && (
               <div className="assistant-helplines">
@@ -230,6 +283,20 @@ export function AssistantWidget() {
 
       <div className="assistant-quick">
         {screening && (
+          <label className="small">
+            <input
+              type="checkbox"
+              checked={sharingResult}
+              disabled={busy}
+              onChange={(event) => {
+                setSharedResult(event.target.checked ? screening : null);
+                if (!event.target.checked) setMessages([]);
+              }}
+            />
+            Share model, score and outcome with Aster's AI provider
+          </label>
+        )}
+        {sharingResult && (
           <button
             type="button"
             className="chip-button chip-button--accent"
@@ -278,7 +345,7 @@ export function AssistantWidget() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
               void send(input);
             }
@@ -293,9 +360,7 @@ export function AssistantWidget() {
           <Send aria-hidden="true" size={18} />
         </button>
       </form>
-      <p className="assistant-foot">
-        {strings.disclaimer} {t.imagesNever}
-      </p>
+      <p className="assistant-foot">Educational support only. {t.imagesNever}</p>
     </section>
   );
 }

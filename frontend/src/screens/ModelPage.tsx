@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useAssistant } from '../assistant/context';
 import { useAuth } from '../auth/context';
+import { SiteFooter } from '../components/SiteFooter';
 import { Account } from '../components/Layout';
 import { useReducedMotion } from '../components/useReducedMotion';
 import { mockupMode } from '../mockupMode';
@@ -54,10 +55,10 @@ export function ModelPage() {
                   Home
                 </Link>
                 <Link className="nf-link" to={paths.research}>
-                  Research
+                  Research &amp; Insights
                 </Link>
                 <Link className="nf-link" to={paths.hospitals}>
-                  Find care
+                  Find Care
                 </Link>
               </div>
               <div className="nf-nav-end">
@@ -74,7 +75,7 @@ export function ModelPage() {
                   )}
                 </button>
                 <button type="button" className="nf-btn nf-btn-ghost" onClick={() => setOpen(true)}>
-                  AI assistant
+                  Aster
                 </button>
               </div>
             </nav>
@@ -100,10 +101,12 @@ export function ModelPage() {
                   {mockupMode
                     ? 'See how the app displays example results.'
                     : strings.screening.lead}
+                  {!mockupMode && ' Use H&E tissue images only. Mouth photographs are unsupported.'}
                 </p>
                 <div className="nf-hero-ctas">
                   <a className="nf-btn nf-btn-dark" href="#screening-workspace">
-                    Open screening <ArrowRight className="nf-arr" size={15} aria-hidden="true" />
+                    Go to image upload{' '}
+                    <ArrowRight className="nf-arr" size={15} aria-hidden="true" />
                   </a>
                   <span className="nf-frame nf-frame-hover">
                     <Brackets />
@@ -147,12 +150,7 @@ export function ModelPage() {
             {mockupMode ? <MockScreening /> : <ScreeningScreen />}
           </section>
         </main>
-        <footer className="nf-sec nf-model-footer">
-          <Link className="nf-link" to="/">
-            Back to home
-          </Link>
-          <span>{strings.footer}</span>
-        </footer>
+        <SiteFooter />
       </div>
     </div>
   );

@@ -3,7 +3,7 @@ import { Eye, EyeOff, KeyRound, LogIn, MailCheck, UserPlus } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { authApi, meetsPolicy, passwordStrength } from '../api/auth';
-import { ApiError } from '../api/http';
+import { API_BASE, ApiError } from '../api/http';
 import { useAuth } from '../auth/context';
 import { formatPkt } from '../domain/format';
 import { paths } from '../navigation';
@@ -149,10 +149,12 @@ function StrengthMeter({ password }: { password: string }) {
 interface GoogleId {
   accounts: {
     id: {
-      initialize(options: {
-        client_id: string;
-        callback: (r: { credential: string }) => void;
-      }): void;
+      initialize(
+        options: { client_id: string } & (
+          | { ux_mode: 'redirect'; login_uri: string }
+          | { ux_mode: 'popup'; callback: (response: { credential: string }) => void }
+        ),
+      ): void;
       renderButton(el: HTMLElement, options: Record<string, string | number>): void;
     };
   };
@@ -182,6 +184,7 @@ function GoogleButton({ onError }: { onError: (message: string) => void }) {
     retry: false,
   });
   const target = useRef<HTMLDivElement>(null);
+  const [redirect, setRedirect] = useState(false);
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const clientId = config.data?.google_client_id ?? null;
@@ -192,31 +195,42 @@ function GoogleButton({ onError }: { onError: (message: string) => void }) {
     void loadGoogleScript()
       .then((g) => {
         if (cancelled || !target.current) return;
-        g.accounts.id.initialize({
-          client_id: clientId,
-          callback: (response) => {
-            void authApi
-              .google(response.credential)
-              .then(async (user) => {
-                signIn(user);
-                await navigate(paths.screening);
-              })
-              .catch((error: unknown) => onError(errorText(error)));
-          },
-        });
+        target.current.replaceChildren();
+        g.accounts.id.initialize(
+          redirect
+            ? {
+                client_id: clientId,
+                ux_mode: 'redirect',
+                login_uri: new URL(`${API_BASE}/auth/google/callback`, window.location.origin).href,
+              }
+            : {
+                client_id: clientId,
+                ux_mode: 'popup',
+                callback: (response) => {
+                  if (cancelled) return;
+                  void authApi
+                    .google(response.credential)
+                    .then(async (user) => {
+                      signIn(user);
+                      await navigate(paths.screening);
+                    })
+                    .catch((error: unknown) => onError(errorText(error)));
+                },
+              },
+        );
         g.accounts.id.renderButton(target.current, {
           theme: 'outline',
           size: 'large',
           text: 'continue_with',
           shape: 'rectangular',
-          width: 320,
+          width: Math.min(target.current.clientWidth || 320, 320),
         });
       })
       .catch(() => onError(t.errors.GOOGLE_TOKEN_INVALID ?? ''));
     return () => {
       cancelled = true;
     };
-  }, [clientId, navigate, onError, signIn]);
+  }, [clientId, navigate, onError, redirect, signIn]);
 
   if (config.isPending) return <p className="small muted">{t.googleLoading}</p>;
   if (!clientId) {
@@ -237,7 +251,23 @@ function GoogleButton({ onError }: { onError: (message: string) => void }) {
       </button>
     );
   }
-  return <div ref={target} className="google-slot" />;
+  return (
+    <>
+      <div key={String(redirect)} ref={target} className="google-slot" />
+      <button
+        type="button"
+        className="btn btn--ghost btn--sm"
+        onClick={() => setRedirect(!redirect)}
+      >
+        {redirect ? 'Use pop-up Google sign-in' : 'Use full-page Google sign-in'}
+      </button>
+      {redirect && (
+        <p className="small muted" role="status">
+          Select Continue with Google to sign in in this tab.
+        </p>
+      )}
+    </>
+  );
 }
 
 function GoogleSection({ onError }: { onError: (m: string) => void }) {
@@ -253,13 +283,18 @@ function GoogleSection({ onError }: { onError: (m: string) => void }) {
       </div>
       <GoogleButton onError={onError} />
       {!config.isPending && !config.data?.google_client_id && (
-        <p className="small muted center">{t.googleNotConfigured}</p>
+        <p role="status" className="small muted center">
+          {config.isError
+            ? 'Could not check Google sign-in availability. Reload the page to try again.'
+            : t.googleNotConfigured}
+        </p>
       )}
     </>
   );
 }
 
 export function LoginScreen() {
+  const [params] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -286,8 +321,13 @@ export function LoginScreen() {
   }
 
   async function resend() {
-    await authApi.resendVerification(email.trim()).catch(() => undefined);
-    setNotice(t.resendDone);
+    setNotice(null);
+    try {
+      await authApi.resendVerification(email.trim());
+      setNotice(t.resendDone);
+    } catch (err) {
+      setError(errorText(err));
+    }
   }
 
   return (
@@ -311,9 +351,9 @@ export function LoginScreen() {
         <p className="auth-row">
           <Link to={paths.forgotPassword}>{t.forgotLink}</Link>
         </p>
-        {error && (
+        {(error || params.get('google') === 'failed') && (
           <p className="field-error" role="alert">
-            {error}
+            {error ?? 'Google sign-in could not be completed. Try again or use email.'}
           </p>
         )}
         {needsVerify && (
@@ -348,6 +388,11 @@ export function RegisterScreen() {
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const ruleId = useId();
+  const config = useQuery({
+    queryKey: ['auth-config'],
+    queryFn: () => authApi.config(),
+    retry: false,
+  });
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -374,7 +419,9 @@ export function RegisterScreen() {
     return (
       <AuthCard icon={<MailCheck size={22} />} title={t.registeredHeading}>
         <p role="status">{t.registered}</p>
-        <p className="badge badge--warning">{t.emailFyp2}</p>
+        {config.data?.demo_mode && !config.data.email_delivery && (
+          <p className="small muted">{t.emailFyp2}</p>
+        )}
         <Link className="btn btn--primary btn--block" to={paths.login}>
           {strings.nav.login}
         </Link>
@@ -443,6 +490,11 @@ export function RegisterScreen() {
 
 export function ForgotPasswordScreen() {
   const [email, setEmail] = useState('');
+  const config = useQuery({
+    queryKey: ['auth-config'],
+    queryFn: () => authApi.config(),
+    retry: false,
+  });
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -462,7 +514,9 @@ export function ForgotPasswordScreen() {
       {done ? (
         <>
           <p role="status">{t.forgotDone}</p>
-          <p className="badge badge--warning">{t.emailFyp2}</p>
+          {config.data?.demo_mode && !config.data.email_delivery && (
+            <p className="small muted">{t.emailFyp2}</p>
+          )}
         </>
       ) : (
         <form className="stack" onSubmit={(e) => void onSubmit(e)} noValidate>

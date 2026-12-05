@@ -24,6 +24,12 @@ export interface BenchmarkRow {
   model: string;
   status: string;
   family?: string | undefined;
+  accuracy_estimate?: number | null | undefined;
+  accuracy_ci_low?: number | null | undefined;
+  accuracy_ci_high?: number | null | undefined;
+  precision_estimate?: number | null | undefined;
+  precision_ci_low?: number | null | undefined;
+  precision_ci_high?: number | null | undefined;
   auc_roc_estimate?: number | null | undefined;
   auc_roc_ci_low?: number | null | undefined;
   auc_roc_ci_high?: number | null | undefined;

@@ -12,6 +12,10 @@ export const paths = {
   compare: '/compare',
   hospitals: '/hospitals',
   support: '/support',
+  contact: '/contact',
+  privacy: '/privacy',
+  terms: '/terms',
+  recommendations: '/care/recommendations',
   treatment: '/treatment',
   admin: '/admin',
   fyp2: '/fyp2',
@@ -28,12 +32,12 @@ export interface NavItem {
 }
 
 export const navItems: readonly NavItem[] = [
-  { path: paths.screening, label: strings.nav.screening, group: 'patient' },
-  { path: paths.research, label: strings.nav.research, group: 'patient' },
-  { path: paths.hospitals, label: strings.nav.hospitals, group: 'patient' },
-  { path: paths.treatment, label: strings.nav.treatment, group: 'patient' },
-  { path: paths.fyp2, label: strings.nav.fyp2, group: 'patient' },
-  { path: paths.admin, label: strings.nav.admin, group: 'admin' },
+  { path: paths.home, label: 'Home', group: 'patient' },
+  { path: paths.screening, label: 'Image Screening', group: 'patient' },
+  { path: paths.hospitals, label: 'Find Care', group: 'patient' },
+  { path: paths.research, label: 'Research & Insights', group: 'patient' },
+  { path: paths.fyp2, label: 'My Care', group: 'patient' },
+  { path: paths.contact, label: 'Contact Us', group: 'patient' },
 ];
 
 export const flowSteps: readonly {

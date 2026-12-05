@@ -41,7 +41,7 @@ export function hasMetrics(row: BenchmarkRow | null): row is BenchmarkRow {
   return row !== null && row.status !== NOT_YET_RUN && row.auc_roc_estimate != null;
 }
 
-export type MetricName = 'auc_roc' | 'recall' | 'specificity' | 'f1';
+export type MetricName = 'auc_roc' | 'recall' | 'specificity' | 'f1' | 'accuracy' | 'precision';
 
 export function metricText(row: BenchmarkRow, metric: MetricName): string | null {
   return formatCi(row[`${metric}_estimate`], row[`${metric}_ci_low`], row[`${metric}_ci_high`]);

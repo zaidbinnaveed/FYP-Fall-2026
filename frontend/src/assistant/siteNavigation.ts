@@ -1,3 +1,4 @@
+import { upcoming } from '../features';
 import { paths } from '../navigation';
 
 const destinations = [
@@ -17,39 +18,21 @@ const destinations = [
     label: 'Find care',
     aliases: ['care', 'find care', 'hospitals', 'hospital finder'],
   },
-  {
-    path: paths.treatment,
-    label: 'Treatment and reminders',
-    aliases: ['treatment', 'reminders', 'treatment and reminders'],
-  },
-  { path: paths.support, label: 'Support', aliases: ['support'] },
-  { path: paths.login, label: 'Log in', aliases: ['log in', 'login', 'sign in'] },
-  {
-    path: paths.register,
-    label: 'Register',
-    aliases: ['register', 'sign up', 'create an account'],
-  },
-  {
-    path: paths.fyp2,
-    label: 'FYP-II preview',
-    aliases: ['fyp-ii', 'fyp ii', 'fyp 2', 'fyp-ii preview'],
-  },
-  {
-    path: paths.fyp2Appointments,
-    label: 'Appointments preview',
-    aliases: ['appointments', 'appointments preview'],
-  },
-  {
-    path: paths.fyp2Prescriptions,
-    label: 'Prescriptions preview',
-    aliases: ['prescriptions', 'prescriptions preview'],
-  },
-  {
-    path: paths.fyp2Reminders,
-    label: 'Reminder calendar preview',
-    aliases: ['reminder calendar', 'calendar', 'reminder calendar preview'],
-  },
-  { path: paths.admin, label: 'Admin benchmark', aliases: ['admin', 'admin benchmark'] },
+  { path: paths.contact, label: 'Contact Us', aliases: ['support', 'contact', 'contact us'] },
+  { path: paths.fyp2, label: 'My Care', aliases: ['my care', 'upcoming features'] },
+  ...upcoming.map((feature) => ({
+    ...feature,
+    aliases: [
+      feature.label.toLowerCase(),
+      ...({
+        '/treatment': ['treatment'],
+        '/fyp2/reminders': ['reminders', 'calendar'],
+        '/fyp2/appointments': ['appointments'],
+        '/fyp2/prescriptions': ['prescriptions'],
+      }[feature.path as string] ?? []),
+    ],
+    comingSoon: true,
+  })),
 ];
 
 export function isSiteDestination(path: string): boolean {
@@ -62,6 +45,13 @@ export function requestedDestination(text: string) {
     .trim()
     .replace(/[.!?]+$/, '')
     .replace(/\s+/g, ' ');
+  if (
+    /^(?:help me )?find (?:a )?(?:nearby )?(?:healthcare facilit(?:y|ies)|hospitals?)$/.test(
+      request,
+    )
+  ) {
+    return destinations.find((destination) => destination.path === paths.hospitals);
+  }
   const match =
     /^(?:can you |could you )?(?:please )?(?:open |go to |take me to |navigate to |show me )(?:the )?(.+?)(?: please)?$/.exec(
       request,

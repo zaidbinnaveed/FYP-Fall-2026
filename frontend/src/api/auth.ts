@@ -14,6 +14,26 @@ export interface MeResponse {
 export interface AuthConfig {
   google_client_id: string | null;
   demo_mode: boolean;
+  email_delivery?: boolean;
+}
+
+let pendingRefresh: Promise<SessionUser> | null = null;
+
+function refreshSession(): Promise<SessionUser> {
+  pendingRefresh ??= request<SessionUser>('/auth/refresh', { method: 'POST' }).finally(() => {
+    pendingRefresh = null;
+  });
+  return pendingRefresh;
+}
+
+export async function withSession<T>(action: () => Promise<T>): Promise<T> {
+  try {
+    return await action();
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401) throw error;
+    await refreshSession();
+    return action();
+  }
 }
 
 export const authApi = {
@@ -31,8 +51,11 @@ export const authApi = {
   login: (email: string, password: string) =>
     postJson<SessionUser>('/auth/login', { email, password }),
   google: (idToken: string) => postJson<SessionUser>('/auth/google', { id_token: idToken }),
-  logout: () => request<undefined>('/auth/logout', { method: 'POST' }),
-  refresh: () => request<SessionUser>('/auth/refresh', { method: 'POST' }),
+  logout: async () => {
+    await pendingRefresh?.catch(() => undefined);
+    return request<undefined>('/auth/logout', { method: 'POST' });
+  },
+  refresh: refreshSession,
   me: () => request<MeResponse>('/users/me'),
   requestReset: (email: string) =>
     postJson<Record<string, never>>('/auth/password-reset/request', { email }),

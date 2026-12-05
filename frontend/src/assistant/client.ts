@@ -53,6 +53,7 @@ export async function askAssistant(
   context: ScreeningContext | null,
   onDelta: (text: string) => void,
   signal?: AbortSignal,
+  page?: string,
 ): Promise<DoneEvent> {
   if (mockupMode) {
     return {
@@ -67,6 +68,7 @@ export async function askAssistant(
     };
   }
   const body: Record<string, unknown> = {
+    page,
     content: content.slice(0, 2000),
     history: history.slice(-10).map((h) => ({ role: h.role, content: h.content.slice(0, 2000) })),
   };
@@ -83,6 +85,7 @@ export async function askAssistant(
   const decoder = new TextDecoder();
   let buffer = '';
   let done: DoneEvent | null = null;
+  let fallback = false;
   for (;;) {
     const chunk = await reader.read();
     if (chunk.done) break;
@@ -90,7 +93,10 @@ export async function askAssistant(
     const parsed = parseSse(buffer);
     buffer = parsed.rest;
     for (const ev of parsed.events) {
-      if (ev.event === 'delta') onDelta((JSON.parse(ev.data) as { text: string }).text);
+      if (ev.event === 'meta')
+        fallback = (JSON.parse(ev.data) as { route?: string }).route === 'fallback';
+      else if (ev.event === 'delta' && !fallback)
+        onDelta((JSON.parse(ev.data) as { text: string }).text);
       else if (ev.event === 'done') done = JSON.parse(ev.data) as DoneEvent;
     }
   }
@@ -98,6 +104,8 @@ export async function askAssistant(
   for (const ev of tail.events) {
     if (ev.event === 'done') done = JSON.parse(ev.data) as DoneEvent;
   }
+  if (done?.route === 'fallback')
+    throw new ApiError(503, null, 'Aster is temporarily unavailable.');
   if (!done) throw new ApiError(response.status, null, 'The reply ended early');
   return done;
 }

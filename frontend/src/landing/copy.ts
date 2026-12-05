@@ -22,30 +22,22 @@ export const copy = {
     sheet: 'Menu',
     open: 'Open menu',
     close: 'Close menu',
-    links: [
-      { label: 'How it works', href: '#how' },
-      { label: 'Results', href: '#results' },
-      { label: 'Features', href: '#features' },
-      { label: 'Safety', href: '#safety' },
-      { label: 'Team', href: '#team' },
-    ],
     login: { label: 'Log in', href: landingRoutes.login },
-    action: { label: 'Try the model', href: landingRoutes.screening },
   },
   hero: {
     titleLines: ['A closer look at', 'oral cancer screening.'],
     subtitle:
-      'Screen an H&E image for signs of oral squamous cell carcinoma (OSCC), see what influenced the result, and find care nearby.',
-    primary: { label: 'Try the model', href: landingRoutes.screening },
-    secondary: { label: 'Sign up', href: landingRoutes.register },
+      'Explore research-based screening of stained oral tissue images, ask Aster about the results, and find care nearby.',
+    primary: { label: 'Start Image Screening', href: landingRoutes.screening },
+    secondary: { label: 'Explore Research', href: '/research' },
     artLabel: 'Drawn illustration of a stained tissue slide (not patient data)',
     artCaption: 'Illustration only — drawn art, not patient data',
     artSteps: ['Upload', 'Screening', 'Explanation', 'Nearest care'],
   },
   how: {
     kicker: 'How it works',
-    title: 'Four calm steps, from image to care.',
-    text: 'The same guided flow every time, written in plain language.',
+    title: 'From image to result',
+    text: 'Use a laboratory tissue image, then review the model output and its limitations.',
     steps: [
       {
         title: 'Upload',
@@ -94,61 +86,20 @@ export const copy = {
     selectionSignificance:
       'Its difference from EfficientNet-B0 is not statistically significant: with one training seed, the two cannot be told apart.',
     selectionCaveat:
-      'Because the choice is made on the test set, its test score is an optimistic estimate. FYP-II repeats training with three seeds before the final choice.',
+      'Because the choice is made on the test set, its test score is an optimistic estimate. Repeating the comparison across training seeds would help assess stability.',
     sampleNote:
       'These are sample numbers for reviewing the layout only. Real results appear here once the research report is synced.',
     tabularSuffix: ' (tabular)',
   },
   features: {
     kicker: 'Features',
-    title: 'What works today, and what comes next.',
-    nowHeading: 'Available now',
-    nextHeading: 'Coming in FYP-II',
-    nextBadge: 'Coming in FYP-II',
-    now: [
-      {
-        title: 'Screening on the model page',
-        text: 'Upload an image and see the outcome, its probability and the threshold that produced it.',
-      },
-      {
-        title: 'Model comparison',
-        text: 'See CNN, ViT and tabular models side by side, with their research metrics.',
-      },
-      {
-        title: 'Guided assistant',
-        text: 'Step-by-step help through results and next steps. It never diagnoses or suggests doses.',
-      },
-      {
-        title: 'Nearest-care hand-off',
-        text: 'Open directions to a nearby facility in Google Maps in one tap.',
-      },
-      {
-        title: 'Accounts',
-        text: 'Sign up and log in to use the guided flow.',
-      },
-    ],
-    next: [
-      {
-        title: 'Hospital ranking with Google Places',
-        text: 'Rank nearby oncology and ENT facilities by distance and relevance.',
-      },
-      {
-        title: 'Appointments',
-        text: 'Request and keep track of appointments with a facility.',
-      },
-      {
-        title: 'Prescription extraction',
-        text: 'Read medicine names from a prescription photo, checked by you before anything is saved.',
-      },
-      {
-        title: 'Email reminders',
-        text: 'Medication reminders delivered by email at the times you set.',
-      },
-    ],
+    title: 'Explore our services',
+    nowHeading: 'Platform services',
+    nextHeading: 'Coming Soon',
   },
   safety: {
     kicker: 'Safety & privacy',
-    title: 'Careful by design.',
+    title: 'Screening safety and privacy',
     disclaimerHeading: 'Not a diagnosis',
     points: [
       {
@@ -157,59 +108,19 @@ export const copy = {
       },
       {
         title: 'Location kept coarse',
-        text: 'Only coordinates rounded to 2 decimal places are stored — roughly a neighbourhood, not an address.',
+        text: 'Only coordinates rounded to 2 decimal places are used for the Maps link — roughly a neighbourhood, not an address.',
       },
       {
         title: 'No clinical claims',
-        text: 'Results are research outputs from a student project, not clinical claims. Metrics on this page are read from the research report, or clearly marked as sample data.',
+        text: 'Results describe model performance on a research dataset. Metrics on this page are read from the research report, or clearly marked as sample data.',
       },
     ],
-  },
-  team: {
-    kicker: 'Team & supervisors',
-    title: 'Who built it.',
-    text: 'A Final Year Project at FAST-NU Karachi — FYP-I, 2026–27.',
-    studentsHeading: 'Students',
-    supervisorsHeading: 'Supervisors',
-    students: ['Zaid Bin Naveed', 'Mudassir Bhatti', 'Sheheryar Somro'],
-    supervisors: [
-      { name: 'Miss Rubab Manzar', role: 'Supervisor' },
-      { name: 'Miss Alina Arshad', role: 'Co-supervisor' },
-    ],
-    studentRole: 'Student',
-    institution: 'FAST-NU Karachi',
   },
   cta: {
     kicker: 'Try it',
     titleLines: ['See how the screening', 'works for yourself.'],
-    text: 'Run the model on an image, or create an account to follow the full guided flow.',
-    primary: { label: 'Try the model', href: landingRoutes.screening },
+    text: 'Use an eligible tissue image to explore the screening workflow.',
+    primary: { label: 'Start Image Screening', href: landingRoutes.screening },
     secondary: { label: 'Sign up', href: landingRoutes.register },
-  },
-  footer: {
-    tagline:
-      'AI screening of oral squamous cell carcinoma in H&E histopathology images, with a guided path to care.',
-    columns: [
-      {
-        title: 'Product',
-        links: [
-          { label: 'Home', href: landingRoutes.home },
-          { label: 'Try the model', href: landingRoutes.screening },
-          { label: 'Nearest care', href: landingRoutes.hospitals },
-          { label: 'Coming in FYP-II', href: landingRoutes.fyp2 },
-        ],
-      },
-      {
-        title: 'Account',
-        links: [
-          { label: 'Sign up', href: landingRoutes.register },
-          { label: 'Log in', href: landingRoutes.login },
-        ],
-      },
-    ],
-    project: 'FAST-NU Karachi · FYP-I, 2026–27',
-    credit:
-      'Landing design adapted from “Cairn Agents Landing” by Kedhareswer Naidu (MIT licence).',
-    word: 'OSCC',
   },
 } as const;

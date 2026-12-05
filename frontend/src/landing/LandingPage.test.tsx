@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { comingSoon, upcoming } from '../features';
 import { api } from '../api';
 import { sampleBenchmark } from '../api/report';
 import type { Benchmark, ReportContext } from '../api/types';
@@ -27,7 +28,7 @@ function renderLanding() {
 function renderResults(benchmark: Benchmark, context: ReportContext | null) {
   return render(
     <MemoryRouter>
-      <ResultsSection benchmark={benchmark} context={context} reduced />
+      <ResultsSection benchmark={benchmark} context={context} />
     </MemoryRouter>,
   );
 }
@@ -86,38 +87,40 @@ describe('LandingPage', () => {
     expect(within(hero).getByRole('heading', { level: 1 })).toHaveTextContent(
       copy.hero.titleLines.join(' '),
     );
-    expect(within(hero).getByRole('link', { name: 'Try the model' })).toHaveAttribute(
+    expect(within(hero).getByRole('link', { name: 'Start Image Screening' })).toHaveAttribute(
       'href',
       '/screening',
     );
-    expect(within(hero).getByRole('link', { name: 'Sign up' })).toHaveAttribute(
+    expect(within(hero).getByRole('link', { name: 'Explore Research' })).toHaveAttribute(
       'href',
-      '/register',
+      '/research',
     );
     expect(within(hero).getByText(copy.prototypeLine)).toBeInTheDocument();
     await screen.findByText(strings.sourceSample);
   });
 
-  it('shows the disclaimer verbatim and the FYP-II badges', async () => {
+  it('shows the disclaimer verbatim and dedicated upcoming service links', async () => {
     renderLanding();
     expect(screen.getByText(strings.disclaimer)).toBeInTheDocument();
     const features = defined(document.getElementById('features'));
-    expect(within(features).getAllByText(copy.features.nextBadge).length).toBeGreaterThanOrEqual(
-      copy.features.next.length,
+    expect(within(features).getAllByText(comingSoon).length).toBeGreaterThanOrEqual(
+      upcoming.length,
     );
-    for (const item of copy.features.next) {
-      expect(within(features).getByRole('heading', { name: item.title })).toBeInTheDocument();
+    for (const item of upcoming) {
+      expect(within(features).getByRole('link', { name: item.label })).toHaveAttribute(
+        'href',
+        item.path,
+      );
     }
     await screen.findByText(strings.sourceSample);
   });
 
-  it('lists the team and supervisors without photos', async () => {
+  it('uses a professional footer and removes the team section', async () => {
     renderLanding();
-    const team = defined(document.getElementById('team'));
-    for (const name of [...copy.team.students, 'Miss Rubab Manzar', 'Miss Alina Arshad']) {
-      expect(within(team).getByText(name)).toBeInTheDocument();
-    }
-    expect(team.querySelector('img')).toBeNull();
+    expect(document.getElementById('team')).toBeNull();
+    expect(
+      within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Contact Us' }),
+    ).toHaveAttribute('href', '/contact');
     await screen.findByText(strings.sourceSample);
   });
 
@@ -144,9 +147,9 @@ describe('LandingPage', () => {
     renderLanding();
     fireEvent.click(screen.getByRole('button', { name: copy.nav.open }));
     const sheet = screen.getByRole('dialog', { name: copy.nav.sheet });
-    expect(within(sheet).getByRole('link', { name: 'Results' })).toHaveAttribute(
+    expect(within(sheet).getByRole('link', { name: 'Research & Insights' })).toHaveAttribute(
       'href',
-      '#results',
+      '/research',
     );
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();

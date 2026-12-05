@@ -1,12 +1,16 @@
+import { useQuery } from '@tanstack/react-query';
+import { request } from './api/http';
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { AssistantProvider } from './assistant/AssistantProvider';
 import { AssistantWidget } from './assistant/AssistantWidget';
+import { useAuth } from './auth/context';
+import { upcoming } from './features';
+import { ContactPage, PolicyPage, UpcomingPage } from './screens/ServicePages';
 import { AuthProvider } from './auth/AuthProvider';
 import { Layout } from './components/Layout';
 import { ToastProvider } from './components/Toast';
 import { mockupMode } from './mockupMode';
-import { AppointmentsPage, Fyp2Hub, PrescriptionsPage, RemindersCalendarPage } from './fyp2';
 import { paths } from './navigation';
 import { AdminScreen } from './screens/AdminScreen';
 import {
@@ -20,8 +24,6 @@ import { CompareScreen } from './screens/CompareScreen';
 import { NotFoundScreen } from './screens/NotFoundScreen';
 import { HospitalsScreen } from './screens/HospitalsScreen';
 import { ModelPage } from './screens/ModelPage';
-import { SupportScreen } from './screens/SupportScreen';
-import { TreatmentScreen } from './screens/TreatmentScreen';
 
 const LandingPage = lazy(() =>
   import('./landing/LandingPage').then((m) => ({ default: m.LandingPage })),
@@ -29,11 +31,31 @@ const LandingPage = lazy(() =>
 
 const mockupAccountNotice = <p>Accounts are only available in the local research app.</p>;
 
+function ProtectedAdmin() {
+  const { ready, user } = useAuth();
+  const access = useQuery({
+    queryKey: ['admin-access', user?.user_id],
+    queryFn: () => request<{ authorized: boolean }>('/users/admin-access'),
+    enabled: ready && user?.role === 'admin',
+    retry: false,
+    staleTime: 0,
+  });
+  if (!ready || (user?.role === 'admin' && access.isPending))
+    return <p role="status">Checking your session...</p>;
+  if (!user) return <Navigate to={paths.login} replace />;
+  return user.role === 'admin' && access.data?.authorized ? <AdminScreen /> : <NotFoundScreen />;
+}
+
 export function App() {
   return (
     <AuthProvider>
       <ToastProvider>
         <AssistantProvider>
+          {mockupMode && (
+            <p className="preview-mode" role="note">
+              Development preview. Screening results are examples.
+            </p>
+          )}
           <Routes>
             <Route
               path={paths.home}
@@ -70,13 +92,19 @@ export function App() {
               <Route path={paths.upload} element={<Navigate to={paths.screening} replace />} />
               <Route path="/result/*" element={<Navigate to={paths.screening} replace />} />
               <Route path={paths.hospitals} element={<HospitalsScreen />} />
-              <Route path={paths.treatment} element={<TreatmentScreen />} />
-              <Route path={paths.support} element={<SupportScreen />} />
-              <Route path={paths.admin} element={<AdminScreen />} />
-              <Route path={paths.fyp2} element={<Fyp2Hub />} />
-              <Route path={paths.fyp2Appointments} element={<AppointmentsPage />} />
-              <Route path={paths.fyp2Prescriptions} element={<PrescriptionsPage />} />
-              <Route path={paths.fyp2Reminders} element={<RemindersCalendarPage />} />
+              <Route path={paths.contact} element={<ContactPage />} />
+              <Route path={paths.support} element={<Navigate to={paths.contact} replace />} />
+              <Route path={paths.privacy} element={<PolicyPage privacy />} />
+              <Route path={paths.terms} element={<PolicyPage />} />
+              <Route path={paths.admin} element={<ProtectedAdmin />} />
+              <Route path={paths.fyp2} element={<UpcomingPage />} />
+              {upcoming.map((feature) => (
+                <Route
+                  key={feature.path}
+                  path={feature.path}
+                  element={<UpcomingPage feature={feature} />}
+                />
+              ))}
               <Route path="*" element={<NotFoundScreen />} />
             </Route>
           </Routes>

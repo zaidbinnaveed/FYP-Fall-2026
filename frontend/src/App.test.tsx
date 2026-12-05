@@ -12,7 +12,7 @@ describe('App shell', () => {
 
   it('renders the landing page at /', async () => {
     renderApp('/');
-    const links = await screen.findAllByRole('link', { name: /Try the model/ });
+    const links = await screen.findAllByRole('link', { name: /Start Image Screening/ });
     expect(links[0]).toHaveAttribute('href', '/screening');
   });
 

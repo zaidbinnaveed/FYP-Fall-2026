@@ -24,11 +24,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ready,
       signIn: setUser,
       signOut: async () => {
-        try {
-          await authApi.logout();
-        } finally {
-          setUser(null);
-        }
+        await authApi.logout();
+        setUser(null);
       },
     }),
     [user, ready],
