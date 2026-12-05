@@ -88,7 +88,16 @@ class ScreeningService:
 
     async def list_models(self) -> list[dict[str, Any]]:
         try:
-            return await self._inference.models()
+            models = await self._inference.models()
+            selected = next(
+                (
+                    model
+                    for model in models
+                    if model.get("architecture") == "vit_b_16" and model.get("is_default") is True
+                ),
+                None,
+            )
+            return [selected] if selected is not None else []
         except InferenceFailure as exc:
             raise AppError(exc.status_code, exc.error_code, exc.message, exc.details) from exc
 
@@ -117,6 +126,12 @@ class ScreeningService:
                 "Choose a JPEG, PNG or TIFF image.",
                 {"accepted": list(ACCEPTED_TYPES)},
             )
+        available = await self.list_models()
+        if not available:
+            raise AppError(503, "SERVICE_UNAVAILABLE", "The screening model is unavailable.")
+        selected_id = available[0]["model_version_id"]
+        if model_version_id is not None and model_version_id != selected_id:
+            raise AppError(422, "VALIDATION_ERROR", "Screening uses the selected ViT-B/16 model.")
         self._upload_dir.mkdir(parents=True, exist_ok=True)
         screening_id = str(uuid.uuid4())
         path = self._upload_dir / f"{screening_id}{ACCEPTED_TYPES[content_type]}"
@@ -127,7 +142,7 @@ class ScreeningService:
             mode=mode,
             status="queued",
             created_at=utc_now().isoformat(),
-            model_version_ids=[model_version_id] if model_version_id else [],
+            model_version_ids=[selected_id],
             image_path=path,
         )
         self._records[screening_id] = record

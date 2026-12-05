@@ -55,7 +55,7 @@ async def test_success_sends_openai_compatible_payload(monkeypatch: pytest.Monke
         {"role": "user", "content": "hello"},
     ]
     assert body["stream"] is False
-    assert body["reasoning_effort"] == "low"
+    assert body["reasoning_effort"] == "medium"
     assert body["include_reasoning"] is False
 
 

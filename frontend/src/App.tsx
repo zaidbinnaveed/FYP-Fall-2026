@@ -5,6 +5,7 @@ import { AssistantWidget } from './assistant/AssistantWidget';
 import { AuthProvider } from './auth/AuthProvider';
 import { Layout } from './components/Layout';
 import { ToastProvider } from './components/Toast';
+import { mockupMode } from './mockupMode';
 import { AppointmentsPage, Fyp2Hub, PrescriptionsPage, RemindersCalendarPage } from './fyp2';
 import { paths } from './navigation';
 import { AdminScreen } from './screens/AdminScreen';
@@ -18,13 +19,15 @@ import {
 import { CompareScreen } from './screens/CompareScreen';
 import { NotFoundScreen } from './screens/NotFoundScreen';
 import { HospitalsScreen } from './screens/HospitalsScreen';
-import { ScreeningScreen } from './screens/ScreeningScreen';
+import { ModelPage } from './screens/ModelPage';
 import { SupportScreen } from './screens/SupportScreen';
 import { TreatmentScreen } from './screens/TreatmentScreen';
 
 const LandingPage = lazy(() =>
   import('./landing/LandingPage').then((m) => ({ default: m.LandingPage })),
 );
+
+const mockupAccountNotice = <p>Accounts are only available in the local research app.</p>;
 
 export function App() {
   return (
@@ -40,13 +43,28 @@ export function App() {
                 </Suspense>
               }
             />
+            <Route path={paths.screening} element={<ModelPage />} />
             <Route element={<Layout />}>
-              <Route path={paths.login} element={<LoginScreen />} />
-              <Route path={paths.register} element={<RegisterScreen />} />
-              <Route path={paths.forgotPassword} element={<ForgotPasswordScreen />} />
-              <Route path={paths.resetPassword} element={<ResetPasswordScreen />} />
-              <Route path={paths.verifyEmail} element={<VerifyEmailScreen />} />
-              <Route path={paths.screening} element={<ScreeningScreen />} />
+              <Route
+                path={paths.login}
+                element={mockupMode ? mockupAccountNotice : <LoginScreen />}
+              />
+              <Route
+                path={paths.register}
+                element={mockupMode ? mockupAccountNotice : <RegisterScreen />}
+              />
+              <Route
+                path={paths.forgotPassword}
+                element={mockupMode ? mockupAccountNotice : <ForgotPasswordScreen />}
+              />
+              <Route
+                path={paths.resetPassword}
+                element={mockupMode ? mockupAccountNotice : <ResetPasswordScreen />}
+              />
+              <Route
+                path={paths.verifyEmail}
+                element={mockupMode ? mockupAccountNotice : <VerifyEmailScreen />}
+              />
               <Route path={paths.research} element={<CompareScreen />} />
               <Route path={paths.compare} element={<Navigate to={paths.research} replace />} />
               <Route path={paths.upload} element={<Navigate to={paths.screening} replace />} />

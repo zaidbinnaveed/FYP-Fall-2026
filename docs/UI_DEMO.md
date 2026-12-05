@@ -1,87 +1,82 @@
-# Mock UI demo (Phase U)
+# Web app demo (FYP-I)
 
-A working mock of the OSCC Health Intelligence web front end (`frontend/`), built so the supervisor and team can review the screens before the real API exists. **No model runs and no data leaves the browser.** Every page shows the banner "Demo mode — sample data, not a medical device".
+How to start the OSCC Health Intelligence web app on the presentation laptop, what each part does, and what to do if Groq or the internet fails during the demo. Everything runs on the laptop's CPU; no Docker is needed.
 
-## How to run
+Research prototype only: not a medical device and not a diagnosis.
 
-All commands run inside `frontend/` (Node 24+, npm 11).
+## What works and what is badged FYP-II
 
-| Task | Command |
+| Area | Status | Notes |
+| --- | --- | --- |
+| Landing page (`/`) | Works | Editorial home with OSCC tissue illustration and a link to the separate screening workspace. Research numbers come from the synced report, labelled with their source. |
+| Screening (`/screening`) | Works, real model | Upload → H&E colour check → the same preprocessing as training (`oscc_ml.preprocess`) → trained checkpoint on CPU → mean of patch probabilities → SRS Appendix B outcome with τ (3 decimals) and m. ViT-B/16 only (selected by highest test AUC), with attention-rollout maps |
+| Assistant (every page) | Works with a Groq key | Guarded: PII scrubbed before Groq, never images, distress screen, input and output checks on the full reply before it is streamed, rate limit, timeout and fallback. Explains a screening result and offers "Find hospitals near you" |
+| Accounts | Works | Email + password (Argon2id, JWT access/refresh in httpOnly cookies, lockout after 5 failures for 15 min), forgot/reset password, email verification, Google sign-in. Emails are not sent: the links are printed in the API window and written to the demo outbox file (email delivery is FYP-II) |
+| Find care (`/hospitals`) | Works | Asks for consent, uses browser geolocation, shows coordinates rounded to 2 decimals, opens oncology hospitals near you in Google Maps; city search fallback |
+| In-app hospital ranking (Places API) | Coming in FYP-II | Badged card; `MAPS_API_KEY` and an empty adapter interface are the integration point |
+| Appointments, prescription extraction, email reminders | Coming in FYP-II | `/fyp2/*` shells: disabled booking flow, PDF preview and camera capture work locally, extraction disabled, reminders calendar with labelled sample data |
+| Research results (`/research`), admin benchmark (`/admin`) | Works | From the synced report; registry status and active model are sample data and say so |
+
+## One-time setup
+
+1. Extract the checkpoints once (never into the repo): `checkpoints.zip` (SHA-256 `5197ab68a1469656be979de77833856d377a0ee7b37d496faa0454375c5ca0b5`) into `E:\oscc-work\checkpoints\`. See `inference/README.md`, section "Local CPU demo".
+2. Keys go in `infrastructure/.env` (gitignored; never in `.env.example`, never in chat):
+   ```
+   GROQ_API_KEY=<your Groq key>
+   GOOGLE_CLIENT_ID=<id>.apps.googleusercontent.com
+   ```
+   The demo launcher passes provider settings to the API through its process environment. The Google OAuth client must list `http://localhost:5173` and `http://127.0.0.1:5173` as authorised JavaScript origins. Optional: `JWT_SECRET` (at least 32 characters) keeps sessions across restarts; `HELPLINE_TEXT` for verified helplines (leave empty until the team has verified numbers).
+3. The research report and run folders from the Kaggle run are at `E:\oscc-work\fyp1-report\summary.json` and `E:\oscc-work\fyp1-runs\` (imported with `oscc-ml import-results`).
+4. Dependencies: `api/` (`uv sync`), `inference/` (venv `E:\oscc-work\venv-inference`, CPU torch), `frontend/` (`npm ci`).
+
+## Start everything (one command)
+
+From the repository root in PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File infrastructure\scripts\demo.ps1
+```
+
+It loads `infrastructure/.env`, syncs the research report into the site (`npm run sync-report -- <summary.json> --runs <run folders> --dataset <extraction.json>`), builds the frontend and opens three windows:
+
+| Window | Command | Port |
+| --- | --- | --- |
+| OSCC inference | `uv run --offline uvicorn inference_service.main:create_app --factory --host 127.0.0.1 --port 8001` with `MODEL_CHECKPOINT_DIR`, `MODEL_RUNS_DIR`, `INFERENCE_UPLOAD_DIR`, `EXPLANATION_DIR` | 8001 |
+| OSCC API (demo profile, SQLite) | `uv run uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000` with `APP_PROFILE=demo`, `DATABASE_URL=sqlite+aiosqlite:///E:/oscc-work/demo/demo.db`, `INFERENCE_URL`, `SCREENING_UPLOAD_DIR`, `EXPLANATION_DIR`, `DEMO_OUTBOX_FILE`, plus the keys | 8000 |
+| OSCC frontend | `npm run preview -- --host 127.0.0.1 --port 5173 --strictPort` (the site proxies `/api` to port 8000) | 5173 |
+
+Open **http://127.0.0.1:5173**. Use `-Dev` for the Vite dev server instead of the built site. Wait until all three windows say they are running; the first screening also loads the model (a few seconds).
+
+## Demo path (about 5 minutes)
+
+1. Landing page → research results section (AUC with 95% CI from the run folders; ViT-B/16 selected, not significantly different from EfficientNet-B0).
+2. **Sign up** → copy the verification link from the API window or `E:\oscc-work\demo\outbox.jsonl` → open it → **Log in** (or **Continue with Google**).
+3. **Screening** → drop a real image, e.g. `ml_research/data/sample/test/OSCC/OSCC_400x_294.jpg` → **Run the model**. Measured on this laptop (ViT-B/16, CPU): inference 16.3 s to 25.6 s for this image depending on load, about 55 s from click to result on the first run (model loading and the explanation map included). EfficientNet-B0 scores in about 4–6 s; its Grad-CAM map adds about 8–16 s (`E:\oscc-work\inference-check\results.json`).
+4. Result: outcome label + icon, Appendix B wording, p, τ, m, rule, inference time, explanation map, test AUC with CI, disclaimer.
+5. **Explain this result** → the assistant explains the band, τ and m, the test performance and the limitations (colour shortcut, one seed, no patient IDs) and offers **Find hospitals near you**.
+6. **Find care** → **Use my location** → **Open nearby cancer hospitals in Google Maps**.
+7. Optional: **FYP-II preview** (appointments, prescriptions with PDF preview and camera capture, reminders calendar).
+
+Honest notes for questions: one sample image from the validation split (`Normal_400x_162`) is scored "OSCC suspected" by both models — a real model error, not a bug. The four sample images used for timing include training-split images, so they are a timing check, not a test.
+
+## Fallbacks during the demo
+
+| Problem | What happens / what to do |
 | --- | --- |
-| Install dependencies (once) | `npm ci` |
-| Development server (http://localhost:5173) | `npm run dev` |
-| Static build into `frontend/dist/` | `npm run build` |
-| Serve the built site (http://localhost:4173) | `npm run preview` |
-| Copy the research report into the site | `npm run sync-report` (or `npm run sync-report -- <path to summary.json>`) |
-| Lint / types / formatting | `npm run lint`, `npm run typecheck`, `npm run format` then `npm run format:check` |
-| Unit and component tests (Vitest + Testing Library + axe-core) | `npm test` |
-| End-to-end click-through with axe (Playwright) | `npm run build`, then `npm run test:e2e` |
-| Regenerate the screenshots below | `npm run build`, then `PW_CHANNEL=chrome npm run screenshots` |
+| Groq unavailable, rate-limited or no internet | The assistant answers with a fixed fallback message and links to the site's sections; everything else works offline. The Groq free tier allows only a few requests per minute: leave about 20 s between assistant questions |
+| No internet at all | Landing, screening (local model), research, find care (coordinates; the Google Maps link needs internet), FYP-II pages and accounts with email + password all work. Google sign-in needs internet; use email + password |
+| Model slow | Allow time for the first ViT inference and explanation map |
+| A window was closed | Run `demo.ps1` again |
+| Verification link lost | Log in → "Create a new verification link", or read `E:\oscc-work\demo\outbox.jsonl` |
+| Port in use | Close the old windows (or `Get-NetTCPConnection -LocalPort 8000,8001,5173`) and start again |
 
-**Browsers for Playwright.** CI installs Chromium with `npx playwright install --with-deps chromium` (see the frontend job in `.github/workflows/ci.yml`). On a laptop with a slow connection, skip the download and use the installed Google Chrome by setting `PW_CHANNEL=chrome` (Git Bash: `PW_CHANNEL=chrome npm run test:e2e`; PowerShell: `$env:PW_CHANNEL='chrome'; npm run test:e2e`).
+## Tests
 
-## Real numbers vs sample data
-
-- `oscc-ml report` writes `ml_research/runs/report/summary.json`. `npm run sync-report` copies it to `frontend/public/report/summary.json` (gitignored), which the app fetches as `/report/summary.json`. Run it before `npm run build` so the file is included in `dist/`.
-- When the file is present and valid, benchmark tables show **"✓ Results from run folders — Report generated … (PKT)"**. Models the report lists as `not yet run`, or does not list at all (for example the tabular models), show "not yet run".
-- When it is absent or malformed, the app uses fixtures and every table and result shows **"⚠ Sample data — not real results"**.
-- Per-image predictions (Result and the first table on Compare) are **always** sample data, because no inference service is connected.
-
-## Screens and routes
-
-The guided flow is Upload → Result → Hospitals → Support (step indicator under the menu).
-
-| Route | Screen | Use case(s) | Notes |
-| --- | --- | --- | --- |
-| `/` | Home | — | What the demo is |
-| `/login`, `/register` | Log in / Register | UC-USR-01, UC-USR-02 | Mock: any input is accepted, including empty input. Nothing is stored or sent |
-| `/upload` | Upload an H&E image | UC-SCR-01 | Checks type (JPEG/PNG/TIFF) and size (≤ 20 MB). The file is not uploaded: its **file name** picks a sample case (same name → same case). Or pick Sample case A/B/C |
-| `/result/:caseId` | Screening result | UC-SCR-02 | Outcome as label + icon, p, τ, m, rule, model version (`dummy-v0`), SRS Appendix B wording, disclaimer, explanation-map placeholder. Suspected/inconclusive → "Find nearest hospitals" button; non-OSCC → hospital link |
-| `/compare?case=…` | Compare models | UC-SCR-03 | ResNet50, EfficientNet-B0, DenseNet121, ViT-B/16, Logistic regression, Random forest, Gradient boosting. Tabular models show n/a for image predictions |
-| `/hospitals` | Nearest hospitals | UC-HOS-01..03 | Fictional "Demo Hospital A–E", fictional distances labelled "straight-line distance", facility-type filter, details without phone numbers |
-| `/treatment` | Treatment plan and reminders | UC-MED-01..03 | Plan entries repeat only what the user typed; reminders can be marked taken/snoozed/skipped; adherence summary; disclaimer |
-| `/support` | Support (chatbot placeholder) | UC-CHT-01 | "Coming soon"; **no** input box; disclaimer |
-| `/admin` | Admin benchmark and model registry | UC-ADM-03 | Name, version, family, registry status, active model, AUC (95% CI), recall (95% CI), τ, parameters, CPU latency |
-
-## Where things live (for later changes)
-
-| What | File |
+| Command | What it checks |
 | --- | --- |
-| All user-facing text, including the Appendix B outcome wording and the disclaimer | `frontend/src/strings.ts` |
-| Colours, spacing, radius, page width (design tokens) | `frontend/src/theme.ts` (applied as CSS variables; styles in `frontend/src/index.css`) |
-| Routes, menu order, guided-flow steps | `frontend/src/navigation.ts` (screens are wired in `frontend/src/App.tsx`) |
-| Mock responses (sample cases, registry and benchmark sample numbers, fictional hospitals, example plan) | `frontend/src/fixtures/*.ts` |
-| API layer used by every screen | `frontend/src/api/` (`types.ts` = the `Api` interface, `mock.ts` = fixture implementation, `report.ts` = report loader). Replace `mockApi` in `api/index.ts` with a real HTTP client later |
-| Outcome mapping (pure function) | `frontend/src/domain/outcome.ts` |
-| One component per screen | `frontend/src/screens/` |
-| Tests | `frontend/src/**/*.test.ts(x)` (Vitest), `frontend/e2e/` (Playwright) |
+| `cd frontend && npm run lint && npm run typecheck && npm test` | 142 unit/component tests incl. axe (auth, screening, assistant, find care, research, landing, FYP-II) |
+| `cd frontend && npm run build && npx playwright test --project=chromium` | Browser accessibility at desktop and mobile widths, navigation, skip link, compact menu and assistant panel |
+| `DEMO_OUTBOX_FILE=… DEMO_IMAGE=… npx playwright test --project=demo` | The live journey on the running stack: landing → sign up → verify → log in → real screening → assistant → maps link |
+| `cd api && uv run pytest` / `cd inference && uv run pytest` | API (auth, assistant guardrails with Groq mocked, screenings) and inference (outcome mapping, preprocessing parity, H&E rejection, explanations) |
 
-To change a colour, edit the token in `theme.ts` (keep text/background pairs at a contrast ratio of at least 4.5:1). To change wording, edit `strings.ts`, but **do not** reword `outcomeText`: it must match SRS Appendix B, and `src/strings.test.ts` enforces this.
-
-## Safety and accessibility checks built in
-
-- Outcome mapping `classifyOutcome(p, τ, m)`: `oscc_suspected` if p ≥ τ + m, `inconclusive` if τ − m ≤ p < τ + m, `non_oscc` if p < τ − m. It is tested at both boundaries, with m = 0 and with invalid input.
-- Outcomes are always shown as an icon plus a text label, never by colour alone.
-- The disclaimer appears on every result, on the treatment screen and on the chatbot placeholder.
-- Tests check that hospitals are fictional ("Demo Hospital X", no phone numbers) and that strings and fixtures contain no dose amounts.
-- axe-core runs in the component tests (all rules except colour contrast, which jsdom cannot compute) and in Playwright on every page (WCAG 2.1 A/AA and best-practice tags, including colour contrast). Both require zero violations. A Playwright test also checks the skip link with the keyboard.
-
-## Screenshots (1280×800, regenerated with `npm run screenshots`)
-
-| | |
-| --- | --- |
-| Home ![Home](figures/ui/01-home.png) | Log in ![Log in](figures/ui/02-login.png) |
-| Register ![Register](figures/ui/03-register.png) | Upload ![Upload](figures/ui/04-upload.png) |
-| Result: OSCC suspected ![Result suspected](figures/ui/05-result-oscc-suspected.png) | Result: Inconclusive ![Result inconclusive](figures/ui/06-result-inconclusive.png) |
-| Result: No OSCC features detected ![Result non-OSCC](figures/ui/07-result-non-oscc.png) | Compare models ![Compare](figures/ui/08-compare.png) |
-| Nearest hospitals ![Hospitals](figures/ui/09-hospitals.png) | Treatment and reminders ![Treatment](figures/ui/10-treatment.png) |
-| Admin benchmark ![Admin](figures/ui/11-admin.png) | Support (chatbot placeholder) ![Support](figures/ui/12-support.png) |
-
-The screenshots show sample data (no `summary.json` was synced when they were taken).
-
-## Open points for review
-
-1. **Disclaimer wording.** The SRS requires a non-diagnostic disclaimer (NFR-SAF-01) but gives no exact text. The demo uses wording based on the SRS constraint ("research prototype and screening aid; not a medical device; must not be used for clinical decisions"). It is in `strings.disclaimer`; please confirm or replace it.
-2. **Short outcome labels** ("OSCC suspected", "Inconclusive", "No OSCC features detected") are shown next to the icon. Appendix B defines only the full sentence, which is shown verbatim below the label.
-3. **Accepted upload formats.** The SRS gives size (≤ 20 MB) and resolution (≥ 224×224) limits but no format list. The demo accepts JPEG, PNG and TIFF and does not check resolution or the H&E colour profile.
-4. **Sample τ values** are per model in `fixtures/models.ts`; m = 0.05 (plan O3).
+The [current evaluator captures](submission/current_demo) show the landing, model and Find care routes, a live screening result, and Aster. The [mock UI gallery](submission/ui_screens) is retained as evidence of the earlier submission pass.

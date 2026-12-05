@@ -21,7 +21,7 @@ from app.guardrails.output_check import SAFE_REDIRECT, check_output, finalize_re
 from app.guardrails.pii import scrub_pii
 from app.guardrails.safety import escalation_reply, helplines_from_config, screen_safety
 from app.guardrails.wording import DISCLAIMER, HOSPITALS_OFFER, OUTCOME_TEXT, Outcome
-from app.services.assistant_knowledge import SITE_SECTIONS
+from app.services.assistant_knowledge import SITE_SECTIONS, Knowledge
 
 logger = logging.getLogger("app.services.assistant")
 
@@ -83,8 +83,8 @@ FIND_HOSPITALS = ProposedAction(
 )
 
 FALLBACK_TEXT = (
-    "Sorry, the assistant is not available right now. You can still explore the site on your own:\n"
-    + "\n".join(f"- {link.label}: {link.path}" for link in SITE_LINKS)
+    "I could not retrieve an answer right now. Please try again in a moment. "
+    "You can also open one of the sections below."
 )
 
 
@@ -106,6 +106,7 @@ class AssistantService:
     llm: LlmAdapter
     system_prompt: str
     helpline_text: str = ""
+    knowledge: Knowledge | None = None
 
     def build_messages(
         self,
@@ -115,6 +116,10 @@ class AssistantService:
     ) -> list[ChatMessage]:
         """Provider payload. Every user-supplied text is PII-scrubbed here, before it leaves."""
         system = self.system_prompt
+        if self.knowledge is not None:
+            prior = next((turn.content for turn in reversed(history) if turn.role == "user"), "")
+            context_terms = "screening validation model selection shortcut" if context else ""
+            system = self.knowledge.prompt_for(f"{content} {prior} {context_terms}")
         if context is not None:
             ctx = ScreeningContext(
                 model=scrub_pii(context.model).text,
@@ -187,7 +192,7 @@ class AssistantService:
                 intent="support",
                 content=finalize_reply(FALLBACK_TEXT),
                 safety_flag=False,
-                links=list(SITE_LINKS),
+                links=list(SITE_LINKS[:4]),
                 model=self.llm.model,
             )
 

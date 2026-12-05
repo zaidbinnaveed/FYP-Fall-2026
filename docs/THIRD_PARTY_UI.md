@@ -1,6 +1,6 @@
-# Third-party UI code and libraries (landing page)
+# Third-party UI code and libraries
 
-Third-party design code and libraries used by the landing page (`frontend/src/landing/`, `frontend/src/vendor/cairn/`).
+Third-party design code and libraries used by the web app (`frontend/`).
 
 ## Cairn Agents Landing (vendored, modified)
 
@@ -25,10 +25,16 @@ The page footer also credits Cairn: "Landing design adapted from 'Cairn Agents L
 | Not allowed | Using GSAP in tools that let users build visual animations without code, or to help build a product that competes with Webflow's visual animation building features. Also not allowed: reverse engineering GSAP to build competing products, or removing or altering its proprietary notices. Webflow can end the licence if its terms are broken |
 | Our use | Scroll and intro animations on a university research prototype, which is a permitted use. GSAP is installed from npm and is not copied into the repository |
 
-## uiverse.io components
+## lucide-react 1.73.0 (npm dependency, icons)
 
-None used. Buttons, cards, badges and toggles on the landing page come from the vendored Cairn code above or were written for this project.
+| | |
+| --- | --- |
+| Publisher | Lucide contributors (https://lucide.dev) |
+| Licence | ISC (Lucide); some icons derive from Feather (MIT) |
+| Our use | One icon set across the app (navigation, buttons, outcome icons next to their text labels). Installed from npm, not copied |
 
-## Inspiration only
+## Uiverse components and supplied references
 
-https://getnudge.info/ was looked at only for layout rhythm and polish. No text, images, logos, illustrations or code were copied from it.
+The shared primary button's icon motion adapts [Smart Moth by Adam Giebl](https://uiverse.io/adamgiebl/smart-moth-68), an MIT-licensed Uiverse element. The app keeps its existing buttons, links, accessible labels, and disabled states. The Uiverse notice is retained in `frontend/src/vendor/uiverse/LICENSE`.
+
+The home page uses the supplied Nudge reference for its centered editorial layout and soft palette. The wide original laboratory illustration and project content follow the editorial layout of the supplied captures. The screening workspace adapts the original interactive canvas sculpture from the supplied MIT Ink Orbit template by Kedhareswer Naidu. Its source and license are in frontend/src/vendor/ink-orbit. The screening progress button adapts the [Bloom equalizer by Uiverse Astronaut](https://uiverse.io/uiverse-astronaut/helpless-mayfly-64).

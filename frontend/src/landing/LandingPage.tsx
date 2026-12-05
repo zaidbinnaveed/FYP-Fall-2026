@@ -18,7 +18,6 @@ import { strings } from '../strings';
 import { CairnNav, Mark, Pill, Vista } from '../vendor/cairn/Cairn';
 import { EMBER, useCairnMotion, useReducedMotion } from '../vendor/cairn/motion';
 import { copy } from './copy';
-import { HeroArt } from './HeroArt';
 import './landing.css';
 import { ResultsSection } from './ResultsSection';
 
@@ -67,13 +66,13 @@ function Hero({ reduced }: { reduced: boolean }) {
           />
         </div>
       </div>
-      <div className="cnl-hero-stage" data-hero-stage="">
-        <Vista className="cnl-hero-vista ln-hero-vista" tones={EMBER.ridges}>
-          <div className="ln-hero-in">
-            <HeroArt />
-          </div>
-        </Vista>
-      </div>
+      <figure className="editorial-hero-art">
+        <img
+          src="/oscc-editorial.webp"
+          alt="Illustration of a microscope and an H&E slide in a research laboratory"
+          fetchPriority="high"
+        />
+      </figure>
     </section>
   );
 }
@@ -138,8 +137,9 @@ function Features() {
             {f.nowHeading}
           </h3>
           <ul>
-            {f.now.map((item) => (
+            {f.now.map((item, index) => (
               <li key={item.title} className="ln-feature">
+                {index < 3 && <div className="editorial-feature-art" aria-hidden="true" />}
                 <h4>{item.title}</h4>
                 <p>{item.text}</p>
               </li>
@@ -357,13 +357,13 @@ export function LandingPage() {
     queryFn: () => api.getReportContext(),
   });
   const vars = {
-    '--cnl-day': EMBER.bg,
-    '--cnl-accent': EMBER.accent,
-    '--cnl-accent-ink': EMBER.accentInk,
+    '--cnl-day': '#f7f4ec',
+    '--cnl-accent': '#dce7c8',
+    '--cnl-accent-ink': '#23351e',
   } as CSSProperties;
 
   return (
-    <div ref={rootRef} className="cnl-root ln-root" style={vars}>
+    <div ref={rootRef} className="cnl-root ln-root ln-editorial" style={vars}>
       <CairnNav
         brand={copy.brand}
         homeLabel={copy.homeLabel}

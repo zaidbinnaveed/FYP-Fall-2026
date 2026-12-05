@@ -73,6 +73,37 @@ test('assistant panel opens on any page and passes axe', async ({ page }) => {
   await expect(page.getByRole('button', { name: strings.assistant.open })).toBeVisible();
 });
 
+test('home and model link both ways and share the assistant panel', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: strings.assistant.open }).click();
+  const panel = page.getByRole('dialog', { name: strings.assistant.title });
+  await expect(panel).toBeVisible();
+  await expect(panel.getByText(/How may I help you/)).toBeVisible();
+  await panel.getByRole('button', { name: 'Open screening' }).click();
+  await expect(page).toHaveURL(/\/screening$/);
+  await expect(panel.getByText('Opened Screening model.')).toBeVisible();
+  await panel
+    .getByRole('textbox', { name: strings.assistant.inputLabel })
+    .fill('Please take me to the landing page.');
+  await panel.getByRole('button', { name: strings.assistant.send }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(panel.getByText('Opened Home.')).toBeVisible();
+  await panel.getByRole('button', { name: strings.assistant.close }).click();
+
+  await page.locator('#top').getByRole('link', { name: 'Try the model' }).click();
+  await expect(page).toHaveURL(/\/screening$/);
+  await expect(page.getByRole('heading', { name: strings.screening.heading })).toBeVisible();
+  await page.getByRole('button', { name: 'AI assistant', exact: true }).click();
+  await expect(panel).toBeVisible();
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+  await expectNoAxeViolations(page);
+  await panel.getByRole('button', { name: strings.assistant.close }).click();
+
+  await page.getByRole('link', { name: 'OSCC Health Intelligence home' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('button', { name: strings.assistant.open })).toBeVisible();
+});
+
 test('screening asks visitors to log in', async ({ page }) => {
   await page.goto('/screening');
   await expect(page.getByText(strings.screening.loginNeeded)).toBeVisible();

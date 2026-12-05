@@ -49,6 +49,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     assistant_service = AssistantService(
         llm=GroqLlmAdapter(settings),
         system_prompt=knowledge.system_prompt,
+        knowledge=knowledge,
         helpline_text=settings.helpline_text,
     )
 

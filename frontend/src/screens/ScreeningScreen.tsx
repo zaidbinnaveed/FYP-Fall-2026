@@ -24,10 +24,9 @@ import { useAuth } from '../auth/context';
 import { ConfidenceBand } from '../components/ConfidenceBand';
 import { Disclaimer } from '../components/Disclaimer';
 import { OutcomeBadge } from '../components/OutcomeBadge';
-import { PageHeader } from '../components/PageHeader';
 import { SourceBadge } from '../components/SourceBadge';
 import { ErrorState, Skeleton } from '../components/States';
-import { formatCi, formatNumber } from '../domain/format';
+import { formatCi } from '../domain/format';
 import { ACCEPTED_TYPES, validateUpload } from '../domain/upload';
 import { modelName } from '../domain/models';
 import { paths } from '../navigation';
@@ -231,11 +230,6 @@ export function ScreeningScreen() {
     enabled: !!user,
     retry: false,
   });
-  const benchmark = useQuery({
-    queryKey: ['benchmark'],
-    queryFn: () => api.getBenchmark(),
-  });
-  const [choice, setChoice] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -247,11 +241,7 @@ export function ScreeningScreen() {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const offered = (models.data ?? [])
-    .filter((m) => m.architecture === 'vit_b_16' || m.architecture === 'efficientnet_b0')
-    .sort((a, b) => Number(b.is_default) - Number(a.is_default));
-  const defaultModel = offered.find((m) => m.is_default) ?? offered[0] ?? null;
-  const selected = offered.find((m) => m.model_version_id === choice) ?? defaultModel;
+  const selected = models.data?.find((model) => model.architecture === 'vit_b_16');
   const prediction =
     detail?.screening.status === 'completed' ? (detail.predictions[0] ?? null) : null;
 
@@ -285,13 +275,13 @@ export function ScreeningScreen() {
     event.preventDefault();
     const problem = validateUpload(file);
     setError(problem);
-    if (problem || !file) return;
+    if (problem || !file || !selected) return;
     setRunning(true);
     setDetail(null);
     const controller = new AbortController();
     abortRef.current = controller;
     try {
-      const created = await screeningsApi.create(file, selected?.model_version_id ?? null);
+      const created = await screeningsApi.create(file, selected.model_version_id);
       const done = await waitForScreening(created.screening_id, setDetail, controller.signal);
       if (done.screening.status === 'failed') {
         const code = done.screening.error?.error_code ?? '';
@@ -304,19 +294,10 @@ export function ScreeningScreen() {
     }
   }
 
-  const header = (
-    <PageHeader
-      title={t.heading}
-      documentTitle={`${t.heading} — ${strings.appName}`}
-      lead={t.lead}
-    />
-  );
-
-  if (!ready) return header;
+  if (!ready) return null;
   if (!user) {
     return (
       <>
-        {header}
         <section className="card narrow-card center">
           <p>{t.loginNeeded}</p>
           <p className="actions center-actions">
@@ -336,7 +317,6 @@ export function ScreeningScreen() {
   if (prediction) {
     return (
       <>
-        {header}
         <Result prediction={prediction} preview={preview} onReset={reset} />
       </>
     );
@@ -344,8 +324,7 @@ export function ScreeningScreen() {
 
   return (
     <>
-      {header}
-      <div className="upload-layout">
+      <div className="upload-layout model-workspace">
         <form className="card stack" onSubmit={(e) => void onSubmit(e)} noValidate>
           <label htmlFor="upload-file" className="field-label">
             {strings.uploadFileLabel}
@@ -425,7 +404,13 @@ export function ScreeningScreen() {
               disabled={running || !selected}
             >
               {running ? (
-                <Loader2 aria-hidden="true" size={18} className="spin" />
+                <span className="screening-loader" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                </span>
               ) : (
                 <Sparkles aria-hidden="true" size={18} />
               )}
@@ -435,48 +420,21 @@ export function ScreeningScreen() {
         </form>
 
         <div className="stack">
-          <fieldset className="card model-picker">
-            <legend className="card-title">{t.modelHeading}</legend>
+          <section className="card" aria-labelledby="deployed-model-heading">
+            <h2 id="deployed-model-heading" className="card-title">{t.modelHeading}</h2>
             {models.isPending ? (
-              <Skeleton lines={3} />
+              <Skeleton lines={2} />
             ) : models.isError ? (
               <ErrorState onRetry={() => void models.refetch()} />
-            ) : offered.length === 0 ? (
-              <p className="field-error">{t.modelsUnavailable}</p>
+            ) : selected ? (
+              <>
+                <p>{modelName(selected.architecture)}</p>
+                <p className="small muted">{t.modelDefault}</p>
+              </>
             ) : (
-              offered.map((m) => {
-                const row = benchmark.data?.rows.find((r) => r.architecture === m.architecture);
-                const latency = formatNumber(row?.cpu_latency_mean_ms, 1);
-                return (
-                  <label
-                    key={m.model_version_id}
-                    className={`model-option${selected?.model_version_id === m.model_version_id ? ' model-option--on' : ''}`}
-                  >
-                    <input
-                      type="radio"
-                      name="model"
-                      value={m.model_version_id}
-                      checked={selected?.model_version_id === m.model_version_id}
-                      disabled={running}
-                      onChange={() => setChoice(m.model_version_id)}
-                    />
-                    <span className="model-option-body">
-                      <span className="model-option-name">{modelName(m.architecture)}</span>
-                      <span className="small muted">
-                        {m.is_default ? t.modelDefault : t.modelFast}
-                      </span>
-                      {m.test_auc_roc !== null && (
-                        <span className="small">
-                          {t.testAuc} {m.test_auc_roc.toFixed(3)}
-                        </span>
-                      )}
-                      {latency && <span className="small muted">{t.cpuPerPatch(latency)}</span>}
-                    </span>
-                  </label>
-                );
-              })
+              <p className="field-error">{t.modelsUnavailable}</p>
             )}
-          </fieldset>
+          </section>
           {running && <Progress detail={detail} />}
           <Disclaimer />
         </div>

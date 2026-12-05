@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:mockup": "tsc -b && vite build --mode mockup",
     "preview": "vite preview",
     "sync-report": "node scripts/sync-report.mjs",
     "lint": "eslint .",

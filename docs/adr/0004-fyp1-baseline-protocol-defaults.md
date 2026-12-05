@@ -26,7 +26,7 @@
 | 9 | Input normalisation, all four models | ImageNet mean/std | `protocol.yaml:16-17` | SDS Appendix A (identical preprocessing for every model) |
 | 10 | Class imbalance | `BCEWithLogitsLoss(pos_weight = n_neg/n_pos of train)` + τ on validation (target recall 0.95, max F1) | `protocol.yaml:59`, `:64` | SDS loss; plan O2. Minority-class augmentation is **not** used (see M5 below) |
 | 11 | Test-split access | Only `oscc-ml evaluate` reads test, from `checkpoints/best.pt` | `eval/evaluate.py::predict_test` | Audit M2, fixed in Phase 2A PR (B); before/after fingerprint identical |
-| 12 | Batch size, epochs, patience, seed, AMP | 32, max 50, patience 7 on validation image AUC, seed 42, AMP on CUDA | `protocol.yaml:52-58` | SDS Appendix A; unchanged even on a 24 GB GPU (identical protocol) |
+| 12 | Batch size, epochs, patience, seed, AMP | 32, max 50, patience 7 on validation image AUC, seed 42, AMP on CUDA | `protocol.yaml:52-58` | SDS Appendix A; unchanged even on a 24 GB GPU (identical protocol). **For FYP-I amended by [ADR-0007](0007-fyp1-compute-budget-e19.md) (errata E19): max 20 epochs, patience 3, 2-epoch sweep** |
 
 ## Known confounds and deviations recorded here
 

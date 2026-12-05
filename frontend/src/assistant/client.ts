@@ -1,5 +1,6 @@
 import { ApiError, rawRequest, toApiError } from '../api/http';
 import type { Outcome } from '../domain/outcome';
+import { mockupMode } from '../mockupMode';
 
 export interface ScreeningContext {
   model: string;
@@ -53,6 +54,18 @@ export async function askAssistant(
   onDelta: (text: string) => void,
   signal?: AbortSignal,
 ): Promise<DoneEvent> {
+  if (mockupMode) {
+    return {
+      message_id: crypto.randomUUID(),
+      route: 'fallback',
+      content:
+        'This mockup can open pages for you. Try asking “Open research” or “Open screening”. Live answers are available in the local research app.',
+      helplines: [],
+      links: [],
+      proposed_action: null,
+      disclaimer: '',
+    };
+  }
   const body: Record<string, unknown> = {
     content: content.slice(0, 2000),
     history: history.slice(-10).map((h) => ({ role: h.role, content: h.content.slice(0, 2000) })),

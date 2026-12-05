@@ -1,4 +1,4 @@
-import { Bot, Hospital, MessageCircle, Send, Sparkles, X } from 'lucide-react';
+import { ArrowUpRight, Hospital, Send, Sparkles, X } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ApiError } from '../api/http';
@@ -6,6 +6,7 @@ import { strings } from '../strings';
 import { askAssistant, type DoneEvent, type Turn } from './client';
 import { useAssistant } from './context';
 import { RichText } from './RichText';
+import { isSiteDestination, requestedDestination } from './siteNavigation';
 
 const t = strings.assistant;
 
@@ -27,6 +28,7 @@ export function AssistantWidget() {
   const logRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const titleId = useId();
+  const greetingId = useId();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -44,6 +46,17 @@ export function AssistantWidget() {
     async (text: string) => {
       const content = text.trim();
       if (!content || busy) return;
+      const destination = requestedDestination(content);
+      if (destination) {
+        setMessages((previous) => [
+          ...previous,
+          { id: nextId(), role: 'user', content },
+          { id: nextId(), role: 'assistant', content: 'Opened ' + destination.label + '.' },
+        ]);
+        setInput('');
+        void navigate(destination.path);
+        return;
+      }
       const history: Turn[] = messages
         .filter((m) => !m.error && m.content)
         .map(({ role, content: c }) => ({ role, content: c }));
@@ -82,7 +95,7 @@ export function AssistantWidget() {
         setBusy(false);
       }
     },
-    [busy, messages, screening],
+    [busy, messages, navigate, screening],
   );
 
   useEffect(() => {
@@ -109,7 +122,8 @@ export function AssistantWidget() {
         aria-label={t.open}
         title={t.open}
       >
-        <MessageCircle aria-hidden="true" size={24} />
+        <Sparkles aria-hidden="true" size={19} />
+        <span>{t.title}</span>
       </button>
     );
   }
@@ -126,7 +140,7 @@ export function AssistantWidget() {
     >
       <div className="assistant-head">
         <span className="assistant-avatar" aria-hidden="true">
-          <Bot size={20} />
+          <Sparkles size={20} />
         </span>
         <div className="assistant-head-text">
           <h2 id={titleId}>{t.title}</h2>
@@ -149,9 +163,15 @@ export function AssistantWidget() {
         aria-live="polite"
         aria-relevant="additions text"
       >
-        <div className="assistant-msg assistant-msg--assistant">
-          <p>{t.intro}</p>
-        </div>
+        {messages.length === 0 && (
+          <section className="assistant-welcome" aria-labelledby={greetingId}>
+            <span className="assistant-welcome-mark" aria-hidden="true">
+              <Sparkles size={26} />
+            </span>
+            <h3 id={greetingId}>How may I help you?</h3>
+            <p>{t.intro}</p>
+          </section>
+        )}
         {messages.map((m) => (
           <div
             key={m.id}
@@ -180,16 +200,18 @@ export function AssistantWidget() {
             )}
             {m.done && m.done.links.length > 0 && (
               <ul className="assistant-links">
-                {m.done.links.map((l) => (
-                  <li key={l.path}>
-                    <Link to={l.path} onClick={() => setOpen(false)}>
-                      {l.label}
-                    </Link>
-                  </li>
-                ))}
+                {m.done.links
+                  .filter((link) => isSiteDestination(link.path))
+                  .map((l) => (
+                    <li key={l.path}>
+                      <Link to={l.path} onClick={() => setOpen(false)}>
+                        {l.label}
+                      </Link>
+                    </li>
+                  ))}
               </ul>
             )}
-            {m.done?.proposed_action && (
+            {m.done?.proposed_action && isSiteDestination(m.done.proposed_action.path) && (
               <button
                 type="button"
                 className="btn btn--primary btn--sm assistant-action"
@@ -216,6 +238,16 @@ export function AssistantWidget() {
           >
             <Sparkles aria-hidden="true" size={14} />
             {t.explainResult}
+          </button>
+        )}
+        {messages.length === 0 && (
+          <button
+            type="button"
+            className="chip-button"
+            onClick={() => void send('Open the model page')}
+          >
+            <ArrowUpRight size={14} aria-hidden="true" />
+            Open screening
           </button>
         )}
         {messages.length === 0 &&

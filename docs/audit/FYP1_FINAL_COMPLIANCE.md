@@ -1,5 +1,7 @@
 # FYP-I final compliance check
 
+> Historical review of the pre-overhaul state. See [current FYP-I evidence](../FYP1_DELIVERABLES.md) and the [current demo guide](../UI_DEMO.md).
+
 Prepared 1 Dec 2026, main at bb4f8c8 (all FYP-I PRs merged: #1, #2, #9–#11, #20–#38; `gh pr list --state merged`). Read-only review: no code, data or other document was changed.
 
 **Summary**
@@ -129,7 +131,7 @@ Checked and **consistent**: 1,179 kept and 829/174/176 (README.md:27; datasheet.
 | C12 | ADR-0004 row 12 still says "max 50, patience 7" with no pointer to ADR-0007 | adr/0004:29 | adr/0007:6-7; protocol.yaml:56, 59 | MINOR |
 | C13 | Verifier counts 45/45 and 46/46 in the same audit file (old vs new thresholds; explained only in the header) | FYP1_COMPLIANCE_AUDIT.md:191, 203; traceability.md:59 | FYP1_COMPLIANCE_AUDIT.md:7; DATA_DOSSIER.md:80 | MINOR |
 | C14 | "nothing is typed by hand" in docs/results, but FYP1_RUN_RECORD.md is hand-copied (it says so itself) | README.md:55-56 | FYP1_RUN_RECORD.md:3-6 | MINOR |
-| C15 | UI shows real numbers only after `npm run sync-report` (summary.json is gitignored). **Checked in the running app (Stage 1 screenshots):** with the real report loaded, each tabular model appears twice, once as "not yet run" and once with real numbers, because the fixture keys `logistic_regression`/`random_forest`/`gradient_boosting` differ from the report keys `tab_logreg`/`tab_random_forest`/`tab_gradient_boosting`. All 28 AUC/recall/specificity/F1 values with CIs match baseline_fyp1.md:14-20 exactly | frontend/src/fixtures/models.ts:55, 63, 71; frontend/src/domain/benchmark.ts:20-31 | docs/submission/UI_REVIEW.md (U1–U4) | MAJOR |
+| C15 | UI shows real numbers only after `npm run sync-report` (summary.json is gitignored). **Checked in the running app (Stage 1 screenshots):** with the real report loaded, each tabular model appears twice, once as "not yet run" and once with real numbers, because the fixture keys `logistic_regression`/`random_forest`/`gradient_boosting` differ from the report keys `tab_logreg`/`tab_random_forest`/`tab_gradient_boosting`. All 28 AUC/recall/specificity/F1 values with CIs match baseline_fyp1.md:14-20 exactly | frontend/src/fixtures/models.ts:55, 63, 71; frontend/src/domain/benchmark.ts:20-31 | the archived mock UI review (U1–U4) | MAJOR |
 | C16 | Pack manifests record `git_commit: unknown` | FYP1_RUN_RECORD.md:77-78 | run folders `3f19f565` | MINOR |
 | C17 | Patch counts: val 7,941 and test 7,949 quoted from prediction files; train count and the full `dataset.json` are absent | FYP1_DELIVERABLES.md:37 | results/dataset.md:7-9 ("n/a") | MINOR (unverified) |
 
@@ -147,7 +149,7 @@ Checked and **consistent**: 1,179 kept and 829/174/176 (README.md:27; datasheet.
 | H3 | Ask the supervisor for the UI "minor changes" list | S8 |
 | H4 | Decide whether the proposal's §3 is enough for the literature review, or write a chapter (team authors) | M8 |
 | H5 | Viva preparation: each member explains tabular vs CV, E7 (optimistic test), E19 and the colour-shortcut finding | S9; C4 |
-| H6 | Before the demo: `npm run sync-report` from the imported results, then `npm run build`. Fix U1 first (docs/submission/UI_REVIEW.md), otherwise the tabular models show as "not yet run" | C15 |
+| H6 | Before the demo: `npm run sync-report` from the imported results, then `npm run build`. Fix U1 first (the archived mock UI review), otherwise the tabular models show as "not yet run" | C15 |
 | H7 | Decide whether a full-data `oscc-ml audit` is needed. It needs the full `dataset.json`, which means re-running `prepare` on Kaggle or at the lab (not on the laptop) | 1.10, S5 |
 
 **Claude can do (docs-only PR, after approval)**

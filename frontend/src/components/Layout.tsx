@@ -16,6 +16,7 @@ import {
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { useAuth } from '../auth/context';
+import { mockupMode } from '../mockupMode';
 import { flowSteps, isFlowPath, navItems, paths } from '../navigation';
 import { strings } from '../strings';
 
@@ -62,7 +63,7 @@ function initials(name: string): string {
   return letters.join('') || '?';
 }
 
-function Account() {
+export function Account() {
   const { user, signOut } = useAuth();
   if (!user) {
     return (
@@ -112,9 +113,14 @@ function NavGroup({ group, onNavigate }: { group: 'patient' | 'admin'; onNavigat
 
 export function Layout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { pathname } = useLocation();
 
   return (
-    <>
+    <div
+      className={
+        pathname === paths.hospitals ? 'editorial-app editorial-app--care' : 'editorial-app'
+      }
+    >
       <a className="skip-link" href="#main">
         {strings.skipToContent}
       </a>
@@ -157,7 +163,7 @@ export function Layout() {
                 <span className="nav-role">{strings.navAdminGroup}</span>
                 <NavGroup group="admin" onNavigate={() => setMenuOpen(false)} />
               </nav>
-              <Account />
+              {!mockupMode && <Account />}
             </div>
           </div>
         </div>
@@ -173,6 +179,6 @@ export function Layout() {
           <p>{strings.footer}</p>
         </div>
       </footer>
-    </>
+    </div>
   );
 }

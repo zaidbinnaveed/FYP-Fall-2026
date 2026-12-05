@@ -166,6 +166,8 @@ oscc-ml save-progress --out <zip> / oscc-ml restore-progress <zip> --sha256 <hex
 oscc-ml check-manifest --data-root <dir>                                   # prepared manifest == configs/data/expected_manifest.json
 #   uni-run --stop-at 15:40 | --time-limit 11h15m  [--progress-out <zip> --save-progress-every 20]; Kaggle: notebooks/kaggle_runner.ipynb
 cd frontend && npm ci && npm run dev                                       # SPA dev server
+powershell -ExecutionPolicy Bypass -File infrastructure\scripts\demo.ps1     # laptop demo: inference :8001 + API demo profile (SQLite) :8000 + site :5173 (docs/UI_DEMO.md)
+cd frontend && npm run sync-report -- <summary.json> --runs <run folders> --dataset <extraction.json>   # real report numbers into the site
 cd frontend && npm test && npx playwright test                             # unit + e2e (Playwright from D6)
 ```
 

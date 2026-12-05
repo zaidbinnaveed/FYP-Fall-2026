@@ -76,11 +76,11 @@ class Settings(BaseSettings):
     groq_timeout_seconds: float = Field(default=20.0, gt=0)
     groq_max_retries: int = Field(default=1, ge=0, le=3)
     groq_retry_backoff_seconds: float = Field(default=1.0, ge=0)
-    groq_max_completion_tokens: int = Field(default=700, gt=0, le=4096)
+    groq_max_completion_tokens: int = Field(default=1600, gt=0, le=4096)
     # Sent only when non-empty (gpt-oss models accept low | medium | high).
-    groq_reasoning_effort: Literal["", "low", "medium", "high"] = "low"
+    groq_reasoning_effort: Literal["", "low", "medium", "high"] = "medium"
     assistant_rate_limit_per_minute: int = Field(default=10, gt=0)
-    assistant_prompt_token_budget: int = Field(default=2500, ge=200)
+    assistant_prompt_token_budget: int = Field(default=4500, ge=200)
     # Folder holding README.md and docs/; empty = the repository root next to api/.
     assistant_docs_root: str = ""
     # Verified helpline wording shown on the distress path. Empty by default: never invent numbers.

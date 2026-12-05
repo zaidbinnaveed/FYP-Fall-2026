@@ -8,7 +8,7 @@
  */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
+import { useLayoutEffect, type RefObject } from 'react';
 
 export const EMBER = {
   bg: '#f8f5f0',
@@ -33,19 +33,7 @@ export function registerMotion(): boolean {
   return true;
 }
 
-export function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(() =>
-    motionAvailable() ? window.matchMedia('(prefers-reduced-motion: reduce)').matches : true,
-  );
-  useEffect(() => {
-    if (!motionAvailable()) return;
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const update = () => setReduced(query.matches);
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
-  return reduced;
-}
+export { useReducedMotion } from '../../components/useReducedMotion';
 
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;

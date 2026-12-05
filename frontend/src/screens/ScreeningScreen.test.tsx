@@ -89,13 +89,12 @@ describe('Screening page (UC-SCR-01, UC-SCR-02) with the real model behind the A
     expect(screen.getByTestId('disclaimer')).toHaveTextContent(strings.disclaimer);
   });
 
-  it('defaults to the SDS-selected model and allows EfficientNet-B0', async () => {
+  it('shows only the deployed ViT-B/16 model', async () => {
     server({ prediction: prediction(0.9) });
     renderApp('/screening');
-    const vit = await screen.findByRole('radio', { name: /ViT-B\/16/ });
-    expect(vit).toBeChecked();
-    fireEvent.click(screen.getByRole('radio', { name: /EfficientNet-B0/ }));
-    expect(screen.getByRole('radio', { name: /EfficientNet-B0/ })).toBeChecked();
+    expect(await screen.findByText('ViT-B/16')).toBeVisible();
+    expect(screen.queryByText('EfficientNet-B0')).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
     await expectNoAxeViolations();
   });
 
@@ -108,7 +107,7 @@ describe('Screening page (UC-SCR-01, UC-SCR-02) with the real model behind the A
     async (p, outcome) => {
       const calls = server({ prediction: prediction(p) });
       renderApp('/screening');
-      await screen.findByRole('radio', { name: /ViT-B\/16/ });
+      await screen.findByText('ViT-B/16');
       upload();
       const heading = await screen.findByRole('heading', {
         level: 2,
@@ -137,7 +136,7 @@ describe('Screening page (UC-SCR-01, UC-SCR-02) with the real model behind the A
   it('explains an image that fails the H&E check', async () => {
     server({ error: 'NOT_HE_IMAGE' });
     renderApp('/screening');
-    await screen.findByRole('radio', { name: /ViT-B\/16/ });
+    await screen.findByText('ViT-B/16');
     upload();
     expect(await screen.findByRole('alert')).toHaveTextContent(t.errors.NOT_HE_IMAGE ?? '');
   });
@@ -145,7 +144,7 @@ describe('Screening page (UC-SCR-01, UC-SCR-02) with the real model behind the A
   it('rejects a wrong file type before uploading (alternate 3a)', async () => {
     const calls = server({ prediction: prediction(0.9) });
     renderApp('/screening');
-    await screen.findByRole('radio', { name: /ViT-B\/16/ });
+    await screen.findByText('ViT-B/16');
     fireEvent.change(screen.getByLabelText(strings.uploadFileLabel), {
       target: { files: [new File(['x'], 'notes.pdf', { type: 'application/pdf' })] },
     });
@@ -160,7 +159,7 @@ describe('Screening page (UC-SCR-01, UC-SCR-02) with the real model behind the A
       'POST /screenings': () => envelope(503, 'SERVICE_UNAVAILABLE'),
     });
     renderApp('/screening');
-    await screen.findByRole('radio', { name: /ViT-B\/16/ });
+    await screen.findByText('ViT-B/16');
     upload();
     expect(await screen.findByRole('alert')).toHaveTextContent(t.errors.SERVICE_UNAVAILABLE ?? '');
   });
@@ -168,7 +167,7 @@ describe('Screening page (UC-SCR-01, UC-SCR-02) with the real model behind the A
   it('hands the result to the assistant and offers nearest care', async () => {
     server({ prediction: prediction(0.9) });
     renderApp('/screening');
-    await screen.findByRole('radio', { name: /ViT-B\/16/ });
+    await screen.findByText('ViT-B/16');
     upload();
     await screen.findByTestId('result-card');
     expect(screen.getByRole('link', { name: t.findCare })).toHaveAttribute('href', '/hospitals');

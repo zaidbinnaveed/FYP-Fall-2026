@@ -4,3 +4,5 @@ public/report/
 # Playwright output
 test-results/
 playwright-report/
+
+.vercel/

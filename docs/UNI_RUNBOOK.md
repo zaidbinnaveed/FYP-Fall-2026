@@ -473,3 +473,23 @@ Training time is an upper bound, because early stopping usually ends a model soo
 - **What do I bring home if the run is not finished?** Nothing yet. Leave `ml_research/runs/` and
   `ml_research/data/` on the machine and continue on the next visit. Then bring the files in
   section 6.
+
+## 9. Optional: full-data dataset audit (not run for FYP-I)
+
+**Optional, not run for FYP-I.** The committed `docs/results/dataset_audit.md` is a SAMPLE ONLY
+report: the Kaggle results package of 30 Nov 2026 carries no full-data `dataset.json`
+([`results/FYP1_RUN_RECORD.md`](results/FYP1_RUN_RECORD.md)). To produce the full-data report later,
+run these on Kaggle or the lab GPU machine (never on the laptop: `prepare` cuts patches from every
+kept image), inside `ml_research/` with the package installed (section 2, or the Kaggle notebook):
+
+```bash
+# 1. full prepare (manifest, dedup, grouped split, leakage test, 224 px patches, dataset.json)
+oscc-ml prepare --raw <Kaggle zip or folder>             # default output: data/processed/oscc-unified-v1
+# 2. confirm it is the same dataset as the FYP-I run (manifest identity)
+oscc-ml check-manifest --data-root data/processed/oscc-unified-v1
+# 3. audit report from manifest.csv + dataset.json only
+oscc-ml audit --prepared data/processed/oscc-unified-v1  # writes docs/results/dataset_audit.md
+```
+
+Bring `docs/results/dataset_audit.md` home (it is small) and commit it in its own PR. The report
+labels itself SAMPLE or full; check the label before committing.

@@ -344,16 +344,16 @@ export const strings = {
   },
 
   assistant: {
-    open: 'Ask the assistant',
+    open: 'Ask Aster, the AI assistant',
     close: 'Close assistant',
-    title: 'OSCC assistant',
-    subtitle: 'Guides you through the site and explains results in plain language.',
+    title: 'Aster',
+    subtitle: 'OSCC Health Intelligence | AI assistant',
     inputLabel: 'Your message',
     placeholder: 'Ask about the site, the models or your result…',
     send: 'Send',
     thinking: 'Thinking…',
     intro:
-      'Hello. I can show you around this research prototype, explain how the models were tested, and explain a screening result in plain language. I never give a diagnosis or medical advice.',
+      'I am Aster, the OSCC Health Intelligence assistant. I can help you navigate the site, understand the research, or talk through a screening result at your pace.',
     quick: ['What can I do on this site?', 'How good are the models?', 'What are the limitations?'],
     explainResult: 'Explain my screening result',
     explainPrompt:
@@ -396,12 +396,9 @@ export const strings = {
     heading: 'Screen an H&E image',
     lead: 'Upload an oral histopathology image. Our trained model checks that it looks like an H&E slide, scores it patch by patch and shows where it looked.',
     loginNeeded: 'Log in or create an account to run the model. Screenings belong to your account.',
-    modelHeading: 'Model',
-    modelDefault: 'Selected by the project rule (highest test AUC)',
-    modelFast: 'Faster on a laptop CPU',
-    testAuc: 'Test AUC-ROC',
-    cpuPerPatch: (ms: string) => `${ms} ms per 224 px patch on the evaluation CPU`,
-    modelsUnavailable: 'The model list could not be loaded. Is the inference service running?',
+    modelHeading: 'Screening model',
+    modelDefault: 'ViT-B/16 had the highest test AUC in the project comparison.',
+    modelsUnavailable: 'ViT-B/16 is unavailable. Check that the inference service and checkpoint are ready.',
     submit: 'Run the model',
     another: 'Screen another image',
     steps: [

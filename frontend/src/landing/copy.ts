@@ -33,9 +33,9 @@ export const copy = {
     action: { label: 'Try the model', href: landingRoutes.screening },
   },
   hero: {
-    titleLines: ['Screen the slide.', 'Understand the result.', 'Find care nearby.'],
+    titleLines: ['A closer look at', 'oral cancer screening.'],
     subtitle:
-      'Upload an H&E histopathology image of oral tissue. Our model screens it for signs of oral squamous cell carcinoma (OSCC), shows what it looked at, and helps you take the next step towards a doctor.',
+      'Screen an H&E image for signs of oral squamous cell carcinoma (OSCC), see what influenced the result, and find care nearby.',
     primary: { label: 'Try the model', href: landingRoutes.screening },
     secondary: { label: 'Sign up', href: landingRoutes.register },
     artLabel: 'Drawn illustration of a stained tissue slide (not patient data)',
@@ -171,7 +171,7 @@ export const copy = {
     text: 'A Final Year Project at FAST-NU Karachi — FYP-I, 2026–27.',
     studentsHeading: 'Students',
     supervisorsHeading: 'Supervisors',
-    students: ['Muhammad Mudassir Bhatti', 'Shahryar', 'Zaid Bin Naveed'],
+    students: ['Zaid Bin Naveed', 'Mudassir Bhatti', 'Sheheryar Somro'],
     supervisors: [
       { name: 'Miss Rubab Manzar', role: 'Supervisor' },
       { name: 'Miss Alina Arshad', role: 'Co-supervisor' },

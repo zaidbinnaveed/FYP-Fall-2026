@@ -280,6 +280,19 @@ def test_knowledge_respects_the_token_budget() -> None:
     assert large.included[0].startswith("docs/results/MODEL_SELECTION.md")
 
 
+def test_aster_knowledge_covers_site_and_general_education() -> None:
+    knowledge = build_knowledge(default_docs_root(), token_budget=4500)
+    assert "You are Aster" in knowledge.system_prompt
+    assert "National Cancer Institute" in knowledge.system_prompt
+    assert "biopsy" in knowledge.system_prompt
+    assert "no in-app ranking" in knowledge.system_prompt
+    assert "/fyp2/prescriptions" in knowledge.system_prompt
+    assert any(section.startswith("docs/UI_DEMO.md") for section in knowledge.included)
+    targeted = knowledge.prompt_for("What was the test AUC for EfficientNet-B0?")
+    assert "[Source: docs/results/" in targeted
+    assert len(targeted) < len(knowledge.system_prompt)
+
+
 def test_knowledge_degrades_when_docs_are_missing(tmp_path: Path) -> None:
     knowledge = build_knowledge(tmp_path, token_budget=2500)
     assert "No project documents are available" in knowledge.system_prompt

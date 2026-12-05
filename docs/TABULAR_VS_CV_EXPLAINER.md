@@ -3,8 +3,9 @@
 Supervisor requirement (FYP-I, verbatim): "Student must have a clear concept of using tabulated data
 and computer vision based image classification for their project." This page explains both routes
 on **our** data and where the evidence is in the repository. Numbers are not repeated here; they are
-generated into [`results/TABULAR_RESULTS.md`](results/TABULAR_RESULTS.md) (tabular) and, after the
-university run, `results/baseline_fyp1.md` / `results/MODEL_SELECTION.md` (all models).
+generated into [`results/TABULAR_RESULTS.md`](results/TABULAR_RESULTS.md) (tabular) and, from the
+Kaggle run of 30 Nov 2026, [`results/baseline_fyp1.md`](results/baseline_fyp1.md) /
+[`results/MODEL_SELECTION.md`](results/MODEL_SELECTION.md) (all models).
 
 ## 1. The same question, two representations
 

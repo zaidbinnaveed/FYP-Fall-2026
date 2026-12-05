@@ -1,0 +1,86 @@
+.model-workspace .card {
+  border-radius: 14px;
+  box-shadow: 0 12px 32px -24px #202d2977;
+}
+.model-workspace .dropzone {
+  background-color: #f7f8f3;
+  background-image: radial-gradient(#d8ddd2 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.model-workspace .dropzone--active {
+  background-color: #e1efe4;
+}
+.model-workspace .dropzone--error {
+  background-color: #fef3f2;
+}
+.model-workspace .model-option {
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    box-shadow 0.2s;
+}
+.model-workspace .model-option:hover,
+.model-workspace .model-option--on {
+  box-shadow: inset 3px 0 var(--color-primary);
+}
+.btn--primary {
+  box-shadow:
+    inset 0 1px #ffffff30,
+    0 4px 9px -5px #182f2b9e;
+}
+.btn--primary:enabled:active,
+a.btn--primary:active {
+  box-shadow: inset 0 1px 3px #17352b60;
+}
+/* Icon hover treatment adapted from adamgiebl's Smart Moth button on Uiverse (MIT). */
+.btn--primary > svg:not(.spin) {
+  transition: transform 0.22s ease-in-out;
+}
+.btn--primary:enabled:is(:hover, :focus-visible) > svg:not(.spin),
+a.btn--primary:is(:hover, :focus-visible) > svg {
+  transform: translateX(3px) rotate(-8deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .model-workspace .model-option,
+  .btn--primary > svg:not(.spin) {
+    transition: none;
+  }
+  .btn--primary:enabled:is(:hover, :focus-visible) > svg:not(.spin),
+  a.btn--primary:is(:hover, :focus-visible) > svg {
+    transform: none;
+  }
+}
+
+/* Compact adaptation of Uiverse's Bloom equalizer. */
+.screening-loader {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 18px;
+}
+.screening-loader i {
+  width: 2px;
+  height: 13px;
+  border-radius: 2px;
+  background: currentColor;
+  animation: screening-level 0.9s ease-in-out infinite alternate;
+}
+.screening-loader i:nth-child(2n) {
+  animation-delay: -0.3s;
+}
+.screening-loader i:nth-child(3n) {
+  animation-delay: -0.6s;
+}
+@keyframes screening-level {
+  from {
+    transform: scaleY(0.3);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screening-loader i {
+    animation: none;
+  }
+}

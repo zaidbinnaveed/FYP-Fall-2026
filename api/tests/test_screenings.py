@@ -36,7 +36,10 @@ class FakeInference:
         ]
 
     async def models(self) -> list[dict[str, Any]]:
-        return [{"model_version_id": "mv-default", "architecture": "vit_b_16", "is_default": True}]
+        return [
+            {"model_version_id": "mv-default", "architecture": "vit_b_16", "is_default": True},
+            {"model_version_id": "mv-effnet", "architecture": "efficientnet_b0", "is_default": False},
+        ]
 
 
 @pytest.fixture
@@ -84,17 +87,17 @@ def test_screening_runs_and_returns_prediction_with_signed_map(
     created = auth_env.client.post(
         "/api/v1/screenings",
         files={"image": ("slide.png", PNG, "image/png")},
-        data={"mode": "primary", "model_version_id": "mv-effnet"},
+        data={"mode": "primary", "model_version_id": "mv-default"},
     )
     assert created.status_code == 201
     assert created.json()["status"] == "queued"
     body = _wait(auth_env, created.json()["screening_id"])
     assert body["screening"]["status"] == "completed"
     prediction = body["predictions"][0]
-    assert prediction["model_version_id"] == "mv-effnet"
+    assert prediction["model_version_id"] == "mv-default"
     assert prediction["outcome"] == "oscc_suspected"
     assert "explanation_map_uri" not in prediction
-    assert fake.calls[0][1] == ["mv-effnet"]
+    assert fake.calls[0][1] == ["mv-default"]
     assert fake.calls[0][0].startswith("file:")
     url = prediction["explanation_url"]
     assert url.startswith("/api/v1/screenings/explanations/map.png?expires=")
@@ -162,7 +165,9 @@ def test_models_are_listed_for_logged_in_users(auth_env: AuthEnv, fake: FakeInfe
     _login(auth_env)
     response = auth_env.client.get("/api/v1/screenings/models")
     assert response.status_code == 200
-    assert response.json()[0]["architecture"] == "vit_b_16"
+    assert response.json() == [
+        {"model_version_id": "mv-default", "architecture": "vit_b_16", "is_default": True}
+    ]
 
 
 def test_demo_outbox_records_links(tmp_path: Path) -> None:
@@ -172,3 +177,14 @@ def test_demo_outbox_records_links(tmp_path: Path) -> None:
     adapter = ConsoleEmailAdapter(outbox)
     adapter.send_verification_email("a@example.com", "http://localhost:5173/verify-email?token=t")
     assert '"to": "a@example.com"' in outbox.read_text(encoding="utf-8")
+
+
+def test_screening_rejects_a_research_model(auth_env: AuthEnv, fake: FakeInference) -> None:
+    _login(auth_env)
+    response = auth_env.client.post(
+        "/api/v1/screenings",
+        files={"image": ("slide.png", PNG, "image/png")},
+        data={"model_version_id": "mv-effnet"},
+    )
+    assert_error(response, 422, "VALIDATION_ERROR")
+    assert fake.calls == []

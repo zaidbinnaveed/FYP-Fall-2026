@@ -1,166 +1,116 @@
-# OSCC Health Intelligence (FYP-Fall-2026)
+# OSCC Health Intelligence
 
-This is a Research & Development Final Year Project at FAST-NU Karachi (Project ID AI FYP 1015). It has two deliverables of equal weight.
+A reproducible comparison of CNNs, a Vision Transformer and classical baselines for screening digitized oral H&E histopathology, with a local CPU inference and patient-support prototype.
 
-- **R: research.** A reproducible CNN-vs-ViT benchmark for binary OSCC classification of H&E histopathology images (`ml_research/`).
-- **D: development.** A web system with screening, nearest-hospital recommendation, a guarded patient-support chatbot, medication reminders and administration (`frontend/`, `api/`, `inference/`, `infrastructure/`).
+[Final report](docs/submission/FYP-I%20Report.docx) · [Defense slides](docs/submission/OSCC%20Presentation.pptx) · [Model selection](docs/results/MODEL_SELECTION.md) · [Run record](docs/results/FYP1_RUN_RECORD.md) · [Demo guide](docs/UI_DEMO.md) · [Verification record](docs/submission/Implementation%20Verification.docx)
 
-> **Not a diagnostic tool.** Every result is a screening aid and needs review by a qualified clinician.
+[Hosted UI mockup](https://oscc-health-intelligence.vercel.app/) uses sample screening results. The local setup runs the live model, accounts, and assistant.
 
-Start here:
-- [`CLAUDE.md`](CLAUDE.md): the working rules.
-- [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md): the phases.
-- `docs/SRS.md` and `docs/SDS.md`: the approved requirements and design.
-- [`docs/traceability.md`](docs/traceability.md): which requirement is built where, and which test proves it.
+## Research question
 
-## For evaluators (FYP-I, 6 Dec 2026)
+How do different model families compare when they see the same oral squamous cell carcinoma (OSCC) data and are evaluated at the image level under one shared protocol? We curated the dataset, evaluated seven baselines, recorded threshold and cost trade-offs, and tested whether simple visual shortcuts could account for some of the apparent performance.
 
-**Team:** Muhammad Mudassir Bhatti (lead: hospital module, integration, testing), Shahryar
-(dataset, CNN track, comparative analysis), Zaid (ViT track, chatbot). **Supervisor:** Miss Rubab
-Manzar.
+| Track | Current state |
+| --- | --- |
+| Research | Curated image and tabular data, four trained image models, three trained tabular models, saved predictions and generated figures |
+| Evaluator prototype | React/Vite, FastAPI, local CPU inference, email/password demo accounts, decision bands, attribution maps, Aster and a Pakistan-oriented Google Maps search handoff |
+| FYP-II | Repeated training seeds, external patient-grouped evaluation, stain controls, curated vector retrieval, hospital ranking and production care workflows |
 
-The supervisor's FYP-I requirements (verbatim) and how each is met: [`docs/SCOPE_CHANGE_FYP1.md`](docs/SCOPE_CHANGE_FYP1.md).
-Status of every deliverable: [`docs/FYP1_DELIVERABLES.md`](docs/FYP1_DELIVERABLES.md).
+## Architecture
 
-| FYP-I deliverable | Where to look | Status |
-| --- | --- | --- |
-| Image dataset (cleaned, deduplicated, leak-free split) | [`docs/datasheet.md`](docs/datasheet.md), ADR-0003/0005 in [`docs/adr/`](docs/adr/) | done (1,179 images, 829 / 174 / 176) |
-| Tabular dataset | [`docs/results/TABULAR_DATA_DICTIONARY.md`](docs/results/TABULAR_DATA_DICTIONARY.md), ADR-0006 | done |
-| Tabular classifiers (logistic regression, random forest, gradient boosting) | [`docs/results/TABULAR_RESULTS.md`](docs/results/TABULAR_RESULTS.md) | done |
-| CNN (ResNet50, EfficientNet-B0, DenseNet121) and ViT-B/16 | [`docs/results/baseline_fyp1.md`](docs/results/baseline_fyp1.md), run record [`docs/results/FYP1_RUN_RECORD.md`](docs/results/FYP1_RUN_RECORD.md), checks [`docs/results/RESULTS_SANITY_CHECKS.md`](docs/results/RESULTS_SANITY_CHECKS.md) | done (Kaggle T4, seed 42) |
-| Model selection and results package | `oscc-ml report` → `docs/results/MODEL_SELECTION.md`, `FYP1_RESULTS_TEMPLATE.md` | done; all 7 models (selected under the SDS rule: ViT-B/16, one seed) |
-| Working mock UI | [`docs/UI_DEMO.md`](docs/UI_DEMO.md), `frontend/` | done (demo data) |
-| Tabular vs computer vision (concept) | [`docs/TABULAR_VS_CV_EXPLAINER.md`](docs/TABULAR_VS_CV_EXPLAINER.md) | done |
-| Data defence for the viva | [`docs/DATA_DOSSIER.md`](docs/DATA_DOSSIER.md) | done |
-| Deviations for supervisor sign-off | [`docs/audit/SUPERVISOR_SIGNOFF.md`](docs/audit/SUPERVISOR_SIGNOFF.md) | awaiting the supervisor |
-| LLM / chatbot | — | **on hold** (supervisor decision) |
-
-### Reproduce the results
-
-```bash
-cd ml_research && uv venv && bash scripts/install_pinned.sh --torch cpu --extra train --dev
-# 1. dataset manifest (read-only on the raw data)
-oscc-ml prepare --raw <Kaggle zip or folder> --manifest-only --out data/processed/<folder>
-# 2. tabular dataset + models (laptop CPU, about 10 min + 30 min)
-oscc-ml tabular-extract --manifest data/processed/<folder>/manifest.csv --raw <raw folder>
-oscc-ml tabular-train && oscc-ml tabular-shortcut && oscc-ml tabular-report
-# 3. CNN / ViT (GPU; see docs/UNI_RUNBOOK.md): prepare -> sweep -> train-all -> evaluate
-ml_research/scripts/uni_run.{ps1,sh} <zip>
-# 4. one report over all models (refuses smoke/synthetic runs)
-oscc-ml report --copy-to ../docs/results/baseline_fyp1.md --docs-dir ../docs/results
-# mock UI
-cd frontend && npm ci && npm run dev
+```mermaid
+flowchart LR
+    Data[Public H&E images] --> Prepare[Clean, group and extract patches]
+    Prepare --> Train[Train and evaluate seven baselines]
+    Train --> Report[Saved benchmark report]
+    Train --> Checkpoint[CPU checkpoints]
+    Report --> UI[React and Vite]
+    UI <--> API[FastAPI public API]
+    API <--> Inference[FastAPI inference]
+    Checkpoint --> Inference
+    API --> Store[SQLite and local demo files]
+    API --> Aster[Guarded Groq assistant]
+    UI --> Maps[Google Maps search]
 ```
 
-Every number in `docs/results/` is generated by these commands from saved run folders; nothing is
-typed by hand.
+The inference service applies the shared tissue filter and pretrained normalization, averages patch probabilities, applies the validation threshold and an inconclusive margin, and returns a Grad-CAM or attention-rollout map. Aster receives bounded site and research context with general education from NCI. The text provider does not receive screening images.
+
+## Dataset and protocol
+
+The team used the Kebede Kaggle mirror of the **Rahman et al.** H&E image release at 100× and 400×. From 5,192 downloaded files, 1,224 were originals and 1,179 were retained after exclusions and deduplication. We kept similarity groups together across **829 train / 174 validation / 176 test** images. Patient identifiers were unavailable.
+
+Images are split into 224 × 224 tiles using a tissue filter. Training alone uses stochastic augmentation. The image models share the E19 protocol. The Kaggle T4 run used seed 42, 20 sweep trials, shared learning rate `3e-5`, up to 20 epochs, and patience three. The pipeline took 5 h 41 min. The classical models use one row per image with colour, stain, texture and morphology features. [Datasheet](docs/datasheet.md) · [Tabular methodology](docs/results/TABULAR_DATA_DICTIONARY.md) · [Protocol](ml_research/configs/protocol.yaml)
+
+## Held-out results
+
+| Model | ROC AUC | Recall | Specificity | F1 |
+| --- | ---: | ---: | ---: | ---: |
+| ViT-B/16 | 0.994 | 0.985 | 0.902 | 0.978 |
+| EfficientNet-B0 | 0.992 | 0.978 | 0.902 | 0.974 |
+| ResNet50 | 0.986 | 0.970 | 0.805 | 0.956 |
+| DenseNet121 | 0.981 | 0.956 | 0.927 | 0.966 |
+| Gradient boosting | 0.959 | 0.956 | 0.805 | 0.949 |
+| Random forest | 0.956 | 0.970 | 0.805 | 0.956 |
+| Logistic regression | 0.908 | 0.926 | 0.585 | 0.903 |
+
+The SDS rule selected ViT using test AUC and recall as a tie-breaker. Its paired AUC difference from EfficientNet-B0 was inconclusive. EfficientNet-B0 scored in about 32 ms per patch versus 217 ms for ViT on the recorded CPU benchmark. These are patch timings. The reported winner was selected on the test set, and the dataset is single-source and similarity-grouped. Whole-frame colour alone scored AUC **0.904**, and combined shortcut cues scored **0.928**. The results do not establish performance at a new hospital.
+
+![Image-level test ROC curves](docs/results/figures/roc_test.png)
+
+See the [confidence intervals and paired tests](docs/results/MODEL_SELECTION.md), [saved figures](docs/results/figures), [classical models and shortcut controls](docs/results/TABULAR_RESULTS.md), and [independent checks](docs/results/RESULTS_SANITY_CHECKS.md).
+
+## Run the evaluator app
+
+Prerequisites are Node.js 24–26, npm, uv and the Python versions declared in each service. The tracked `infrastructure/.env.example` lists environment variables. Keep local credentials in the ignored `infrastructure/.env`. Groq is optional for local screening and enables live Aster responses. The demo email flow uses a local outbox. Interactive Google sign-in has not been verified.
+
+On Windows, from the repository root, after preparing the checkpoint, report, and CPU inference environment paths in the [demo guide](docs/UI_DEMO.md):
+
+```powershell
+Push-Location api
+uv sync
+Pop-Location
+Push-Location frontend
+npm.cmd ci
+Pop-Location
+powershell -ExecutionPolicy Bypass -File infrastructure\scripts\demo.ps1
+```
+
+The frontend opens on `127.0.0.1:5173`, the API on `8000`, and inference on `8001`. The launcher accepts configurable `-WorkDir`, `-Checkpoints`, `-Runs`, `-Report`, and `-InferenceVenv` paths and a `-Dev` switch. For standalone inference, see the [CPU quickstart](inference/README.md). The [current screenshots](docs/submission/current_demo) include a trained-model result, Aster, and mobile views.
+
+## Reproduce the research
+
+The original benchmarks were generated at commit `3f19f565`. Follow the [runbook](docs/UNI_RUNBOOK.md) to prepare the authorized source copy and run the pipeline with the [Kaggle notebook](ml_research/notebooks/kaggle_runner.ipynb) or the lab runner. The sequence is prepare → sweep → train-all → evaluate → report. See the [run record](docs/results/FYP1_RUN_RECORD.md) for archive checksums, provenance and exact CLI commands. To inspect the existing results without retraining:
+
+```powershell
+Set-Location ml_research
+uv sync
+uv run oscc-ml import-results <results_small.zip> --runs-dir <runs>
+uv run oscc-ml report --runs-dir <runs>
+```
+
+Replace angle-bracket placeholders with actual paths. Import the three tabular run folders alongside the image archive for the combined seven-model report. The dataset, checkpoints, experiment archives, build output and credentials stay outside Git. The [traceability matrix](docs/traceability.md) maps requirements to implementation and evidence.
+
+## Supplementary visual RAG research
+
+The completed private Kaggle run compared archived ViT-B/16 against pinned Qwen2.5-VL-7B with and without three Phikon/FAISS references. On 176 matched test images, full-cohort accuracy was 96.6% for ViT, 65.9% for direct Qwen and 19.9% for visual RAG under the frozen scoring rule. The visual-RAG condition returned an invalid prompt echo in 138 attempts, so the result is sensitive to output formatting. See Section 8 of the editable report for the full comparison and the separately labelled post-hoc check. [Defense appendix](docs/submission/Visual%20RAG%20Defense%20Appendix.pptx)
 
 ## Repository layout
 
-```
-api/             FastAPI public API (/api/v1), background worker, admin CLI
-inference/       Internal FastAPI inference service (stateless, no database)
-frontend/        React + TypeScript SPA (Vite)
-ml_research/     Research package `oscc_ml` and the `oscc-ml` CLI (configs/protocol.yaml = SDS Appendix A)
-infrastructure/  Docker Compose, .env.example, storage entrypoint, helper scripts
-docs/            Plan, SRS, SDS, proposal, ADRs, traceability
-```
-
-## Local setup
-
-Everything used here is free. These steps are written for Windows 10/11; macOS and Linux need the same tools.
-
-### 1. Docker Desktop with WSL2
-
-1. Run `wsl --install` in an administrator PowerShell, then reboot. This installs WSL2 and Ubuntu.
-2. Install **Docker Desktop** from <https://www.docker.com/products/docker-desktop/>. It is free for education and personal use. During setup, choose **Use WSL 2 based engine**.
-3. Give the WSL2 VM enough resources. Docker Desktop → *Settings → Resources → WSL integration* turns on your distro. Memory is configured in `%UserProfile%\.wslconfig`, for example:
-   ```ini
-   [wsl2]
-   memory=6GB
-   ```
-4. Check the installation: `docker version` and `docker compose version`.
-
-Docker is needed for the dev stack and, from Phase D1, for the Testcontainers integration tests.
-
-### 2. Python tooling: uv
-
-1. Install uv: `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`.
-2. Install the pinned Python: `uv python install 3.11`.
-3. Each Python package has its own locked environment. Inside `api/`, `inference/` or `ml_research/`, run `uv sync`.
-
-### 3. Node.js
-
-1. Install Node.js **24 LTS** (see `frontend/.nvmrc`) from <https://nodejs.org/>, or use `nvm-windows` / `fnm`.
-2. Inside `frontend/`, run `npm ci`.
-
-### 4. pre-commit
-
-```bash
-uv tool install pre-commit
-pre-commit install          # run in the repository root
-pre-commit run --all-files  # optional: check everything once
-```
-
-The hooks run:
-- ruff (lint and format)
-- eslint and prettier
-- gitleaks
-- a large-file guard
-- a block on committing `.env` files
-
-### 5. Environment variables
-
-```bash
-cp infrastructure/.env.example infrastructure/.env
-```
-
-The example values are for development only. Never commit `.env`.
-
-**Laptops with a small system drive:** set `OSCC_WORK_DIR` in your shell (for example
-`$env:OSCC_WORK_DIR = "E:\oscc-work"` in PowerShell) before running the research tests. pytest
-temp folders and `TMP`/`TEMP` then go to that drive and are deleted after the run, and the session
-stops early if the repository or temp drive has under `OSCC_MIN_FREE_GB` (default 5) GB free.
-CI and the university machine leave it unset and keep pytest's defaults. See
-`ml_research/conftest.py` and `infrastructure/.env.example`.
-
-## Commands
-
-| What | Command |
+| Path | Purpose |
 | --- | --- |
-| Full dev stack (all services healthy) | `docker compose -f infrastructure/docker-compose.dev.yml up --build --wait` |
-| Check stack health | `bash infrastructure/scripts/compose_check.sh` |
-| Stop and remove dev data | `docker compose -f infrastructure/docker-compose.dev.yml down --volumes` |
-| API tests | `cd api && uv run pytest` |
-| API lint / types / architecture | `cd api && uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run lint-imports` |
-| API migrations | `cd api && uv run alembic upgrade head` (the first revision arrives in Phase D1) |
-| Inference tests | `cd inference && uv run pytest` |
-| Research package install (CPU torch) | `cd ml_research && uv venv && bash scripts/install_pinned.sh --torch cpu --extra train --dev` (activate `.venv` afterwards) |
-| Research package install (lab GPU / Colab / Kaggle) | `--torch locked` on the lab GPU; `--torch platform` on Colab/Kaggle, via `ml_research/notebooks/oscc_ml_runner.ipynb` |
-| CPU smoke training (R0) | `oscc-ml train --model resnet50 --smoke` |
-| University GPU setup / check | `ml_research/scripts/uni_setup.{ps1,sh}` then `uni_check.{ps1,sh}` |
-| Training pipeline (R2) | `oscc-ml sweep` → `oscc-ml train-all --resume` → `oscc-ml evaluate` → `oscc-ml report` → `oscc-ml pack-results` |
-| Prepare the dataset (R1) | `oscc-ml prepare --raw <Kaggle zip or folder>`; local sample: `oscc-ml make-sample --raw <zip or folder> --per-class 30` |
-| Full university run | `ml_research/scripts/uni_run.{ps1,sh} <zip>`; step-by-step guide: [`docs/UNI_RUNBOOK.md`](docs/UNI_RUNBOOK.md) |
-| Bring results home | `oscc-ml import-results results_small.zip` then `oscc-ml report` (needs only the core install, no torch) |
-| Research tests | `cd ml_research && pytest` |
-| Frontend dev server | `cd frontend && npm run dev` |
-| Frontend checks | `cd frontend && npm run lint && npm run typecheck && npm test && npm run build` |
+| [`ml_research/`](ml_research) | Dataset pipeline, models, training, evaluation and reporting |
+| [`inference/`](inference) | Checkpoint loading, scoring, decision policy and explanation generation |
+| [`api/`](api) | Account, screening, assistant and demo storage services |
+| [`frontend/`](frontend) | Application and browser verification |
+| [`infrastructure/`](infrastructure) | Environment template, local launcher and compose configuration |
+| [`docs/`](docs) | Proposal, specifications, audits, generated results and submission materials |
 
-Dev URLs (bound to `127.0.0.1` only):
+## Team and references
 
-| Service | URL |
-| --- | --- |
-| SPA | http://localhost:5173 |
-| API docs | http://localhost:8000/api/v1/docs |
-| Mailpit | http://localhost:8025 |
-| S3 storage | http://localhost:8333 |
+Mudassir Bhatti · Zaid Bin Naveed · Shahryar Soomro
 
-## Workflow
+FAST-NU Karachi · Project AI FYP 1015 · Supervisor Miss Rubab Manzar
 
-- One branch per phase (`phase/d0-foundations`, `phase/r0-environment`, …). Pull requests target `main`, and a team member reviews and merges them.
-- Conventional Commit messages (`feat(api): …`, `test(ml): …`).
-- CI must be green before merging. It runs:
-  - lint, type checks, unit and integration tests for each package, with path filters;
-  - a gitleaks secret scan;
-  - on pull requests only, a full Docker Compose health check.
+Dataset credit goes to Rahman, Mahanta, Das and Sarma, [Mendeley Data v2, CC BY 4.0](https://doi.org/10.17632/ftmp4cvtmb.2), distributed in the [Kebede Kaggle mirror](https://www.kaggle.com/datasets/ashenafifasilkebede/dataset). See the [proposal](docs/proposal.pdf) and [final report](docs/submission/FYP-I%20Report.docx) for literature and methodology references. Third-party UI credits are in the [license record](docs/THIRD_PARTY_UI.md).
+
+**Research prototype only.** The benchmark and web demo are for academic evaluation. Outputs require qualified clinical interpretation and must never guide care in isolation.

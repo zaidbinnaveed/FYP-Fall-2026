@@ -2,8 +2,9 @@
 
 Everything here is either (a) a number produced by a script whose output is named next to it, or
 (b) a statement from a source that was opened and checked (23 Nov 2026). Model results are **not**
-repeated here; they live in generated files (`results/TABULAR_RESULTS.md`, and after the
-university run `results/baseline_fyp1.md`, `results/MODEL_SELECTION.md`). Anything that rests only
+repeated here; they live in generated files (`results/TABULAR_RESULTS.md`, and from the Kaggle
+run of 30 Nov 2026 `results/baseline_fyp1.md`, `results/MODEL_SELECTION.md`;
+`results/FYP1_RUN_RECORD.md`). Anything that rests only
 on the WHO classification book, which we could not open, is marked **unverified**.
 
 Sources used below:
@@ -119,6 +120,12 @@ All counts below are produced by `oscc-ml prepare --manifest-only` and reproduce
 4. Small test set (176 images, 41 non-OSCC): wide confidence intervals.
 5. The publisher's augmented copies and its split cannot be used (they leak).
 6. Tabular nuclei features are proxies at reduced resolution; stain vectors are generic.
+7. **Colour shortcut (MAJOR finding of the pre-registered shortcut check).** Non-pathology cues
+   alone predict the label well: all non-pathology cues test AUC 0.928 [0.874, 0.968]; global
+   colour histogram alone 0.904 [0.849, 0.948] (`results/TABULAR_RESULTS.md` lines 77, 79, 83;
+   datasheet L6). Every model (tabular, CNN, ViT) can exploit colour, so all test AUCs carry this
+   caveat. The generated `results/MODEL_SELECTION.md` does not yet list it among its caveats;
+   adding it to the report generator is an FYP-II code follow-up.
 
 ---
 

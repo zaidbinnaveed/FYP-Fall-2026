@@ -72,7 +72,7 @@ No two kept images in different splits are within pHash distance 10; the closest
 
 Before ADR-0005 (threshold 6, 21 Nov 2026), the dry run kept 1,172 images (824 / 175 / 173), with 18 conflict clusters and 41 excluded images. Those numbers are superseded.
 
-Patch counts, the tissue-filter statistics and the per-magnification table come only from the university run.
+Patch counts, the tissue-filter statistics and the per-magnification table come only from a full-data `prepare` + `audit`. The Kaggle training run of 30 Nov 2026 cut the patches, but its results package has no full-data `dataset.json`, so the full-data audit is not yet run (optional commands: [`UNI_RUNBOOK.md`](UNI_RUNBOOK.md) §9).
 
 **SAMPLE ONLY: the 60-image development sample** (`docs/results/dataset_audit.md`). 60 kept images give 2,641 patches of 224×224. The tissue filter keeps 81.5% of grid tiles, and no image is reduced to one tile. Patches per image range from 13 to 54, with a median of about 54 at 400x and about 30 at 100x.
 
@@ -164,6 +164,14 @@ ADR-0005 (22 Nov 2026) set the duplicate threshold to 4 and added a reviewed lis
 ### L5. Multi-OSCC images not yet available (deferred to FYP-II)
 
 Only the metadata is local (§7). Until the archive is obtained, which is deferred to FYP-II, there is no external-test result. Reports must say "not yet run".
+
+### L6. Non-pathology cues predict the label (colour shortcut)
+
+The tabular shortcut check (rule fixed before the run: MAJOR if any test AUC ≥ 0.8) gives a **MAJOR finding** ([`results/TABULAR_RESULTS.md`](results/TABULAR_RESULTS.md), "Shortcut check", lines 77, 79, 83):
+- all non-pathology cues: test AUC **0.928 [0.874, 0.968]**;
+- the global (whole-frame) colour histogram alone: test AUC **0.904 [0.849, 0.948]**.
+
+The whole-frame histogram mixes tissue colour with staining, illumination and background, so this check alone cannot say how much is a stain/acquisition shortcut and how much is real pathology ([`TABULAR_VS_CV_EXPLAINER.md`](TABULAR_VS_CV_EXPLAINER.md) §5). It does mean that colour is a strong cue in this dataset, which every model (tabular, CNN, ViT) can exploit, so the high test AUCs of all models must be read with this caveat. Proposed FYP-II follow-ups: a background-only histogram baseline, stain normalisation (plan O4) and the external Multi-OSCC test (L5).
 
 ## 10. Notes for model cards (threats to validity, not dataset limitations)
 

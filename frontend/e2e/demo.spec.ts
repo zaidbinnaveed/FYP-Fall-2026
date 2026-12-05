@@ -78,7 +78,7 @@ test('landing → sign up → verify → log in → screen a real image → assi
   await expect(
     page.getByRole('heading', { level: 1, name: strings.screening.heading }),
   ).toBeVisible();
-  await expect(page.getByRole('radio', { name: /ViT-B\/16/ })).toBeChecked();
+  await expect(page.getByRole('region', { name: strings.screening.modelHeading }).getByText('ViT-B/16')).toBeVisible();
   await axe(page);
   await shot(page, 'screening-upload');
   await page.getByLabel(strings.uploadFileLabel).setInputFiles(image);

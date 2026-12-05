@@ -1,4 +1,5 @@
 import { ApiError, postJson, request } from './http';
+import { mockupMode } from '../mockupMode';
 
 export interface SessionUser {
   user_id: string;
@@ -40,6 +41,7 @@ export const authApi = {
 };
 
 export async function currentUser(): Promise<SessionUser | null> {
+  if (mockupMode) return null;
   try {
     return (await authApi.me()).user;
   } catch (error) {

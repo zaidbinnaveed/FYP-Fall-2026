@@ -18,8 +18,13 @@ checkpoints.zip
 *.safetensors
 *.onnx
 
-# --- Scratch space for temporary files (emptied before each phase report) ---
+# --- Local verification, recovery and design inputs ---
 .scratch/
+/Landing Page/
+/Model Page/
+~$*.docx
+~$*.pptx
+.~lock.*#
 
 # --- Demo profile SQLite database (APP_PROFILE=demo) ---
 *.db

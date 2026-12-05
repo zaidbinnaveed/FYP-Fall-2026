@@ -2001,3 +2001,65 @@ main:focus {
     bottom: var(--space-4);
   }
 }
+
+:root {
+  --oscc-page-backdrop:
+    radial-gradient(ellipse at 12% 0%, #c6d9cd88, transparent 42%),
+    radial-gradient(ellipse at 94% 30%, #d9cfe35c, transparent 44%),
+    repeating-linear-gradient(115deg, #325d5120 0 1px, transparent 1px 28px), #edf2ec;
+}
+
+.editorial-app {
+  min-height: 100svh;
+  background: var(--oscc-page-backdrop);
+}
+.editorial-app .site-header,
+.editorial-app .header-bar {
+  background: transparent;
+  border-color: transparent;
+}
+.editorial-app .header-inner {
+  margin-block: 12px;
+  padding-inline: clamp(16px, 3vw, 26px);
+  background: #fbfaf2;
+  border: 1px solid #dce2d4;
+  border-radius: 28px;
+  box-shadow: 0 8px 24px #242a1410;
+}
+.editorial-app .brand-mark {
+  background: #243c30;
+}
+.editorial-app .page-header {
+  padding-block: clamp(20px, 5vw, 48px);
+}
+.editorial-app .page-header h1 {
+  color: #222922;
+  font-size: clamp(2.15rem, 5.6vw, 4rem);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 1;
+}
+.editorial-app .site-footer {
+  background: #fbfaf2;
+  border-color: #dce2d4;
+}
+.editorial-app .card {
+  background: #fffdf6;
+  border-color: #d5dfd4;
+  border-radius: 18px;
+}
+.editorial-app--care .page-header {
+  padding: clamp(22px, 6vw, 64px) clamp(18px, 5vw, 60px);
+  margin-bottom: 24px;
+  border: 1px solid #cbd9c9;
+  border-radius: 24px;
+  background: radial-gradient(ellipse at 85% 30%, #e2e9d3 0%, transparent 58%), #fbfaf2;
+}
+.editorial-app--care .care-card {
+  padding: clamp(16px, 3vw, 28px);
+}
+.editorial-app--care .care-card-head .feature-icon {
+  color: #264c3c;
+  background: #e4ebdc;
+  border-radius: 13px;
+}
