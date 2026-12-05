@@ -1,4 +1,4 @@
-import { mockupMode } from '../mockupMode';
+import { asterNavigationOnly, mockupMode } from '../mockupMode';
 import { useQuery } from '@tanstack/react-query';
 import {
   BadgeCheck,
@@ -171,7 +171,7 @@ function Features() {
                   )}
                 </h4>
                 <p>
-                  {mockupMode && item.id === 'aster'
+                  {asterNavigationOnly && item.id === 'aster'
                     ? 'Use Aster to find your way around the preview.'
                     : mockupMode && item.path === paths.screening
                       ? 'Explore example results without uploading an image.'

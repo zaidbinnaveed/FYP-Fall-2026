@@ -1,6 +1,6 @@
 import { ApiError, rawRequest, toApiError } from '../api/http';
 import type { Outcome } from '../domain/outcome';
-import { mockupMode } from '../mockupMode';
+import { asterNavigationOnly } from '../mockupMode';
 
 export interface ScreeningContext {
   model: string;
@@ -55,7 +55,7 @@ export async function askAssistant(
   signal?: AbortSignal,
   page?: string,
 ): Promise<DoneEvent> {
-  if (mockupMode) {
+  if (asterNavigationOnly) {
     throw new ApiError(503, null, 'Live AI answers are unavailable in the public preview.');
   }
   const body: Record<string, unknown> = {

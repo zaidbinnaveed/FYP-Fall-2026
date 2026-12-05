@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../auth/context';
 import { ApiError } from '../api/http';
-import { mockupMode } from '../mockupMode';
+import { asterNavigationOnly } from '../mockupMode';
 import { paths } from '../navigation';
 import { strings } from '../strings';
 import { askAssistant, type DoneEvent, type Turn } from './client';
@@ -75,7 +75,7 @@ function AssistantConversation() {
         void navigate(destination.path);
         return;
       }
-      if (mockupMode) {
+      if (asterNavigationOnly) {
         setMessages((previous) => [
           ...previous,
           { id: nextId(), role: 'user', content },
@@ -178,7 +178,7 @@ function AssistantConversation() {
         </span>
         <div className="assistant-head-text">
           <h2 id={titleId}>{t.title}</h2>
-          <p>{mockupMode ? 'Site guide' : t.subtitle}</p>
+          <p>{asterNavigationOnly ? 'Site guide' : t.subtitle}</p>
         </div>
         {messages.length > 0 && (
           <button
@@ -218,7 +218,7 @@ function AssistantConversation() {
             </span>
             <h3 id={greetingId}>How may I help you?</h3>
             <p>
-              {mockupMode
+              {asterNavigationOnly
                 ? 'I can take you to sample screening, research, or Find Care. Live AI answers are planned for FYP II.'
                 : t.intro}
             </p>
@@ -302,7 +302,7 @@ function AssistantConversation() {
       </div>
 
       <div className="assistant-quick">
-        {mockupMode &&
+        {asterNavigationOnly &&
           [
             { path: paths.screening, label: 'Sample Screening' },
             { path: paths.research, label: 'Research & Insights' },
@@ -343,7 +343,7 @@ function AssistantConversation() {
             {t.explainResult}
           </button>
         )}
-        {!mockupMode && messages.length === 0 && (
+        {!asterNavigationOnly && messages.length === 0 && (
           <button
             type="button"
             className="chip-button"
@@ -353,7 +353,7 @@ function AssistantConversation() {
             Open screening
           </button>
         )}
-        {!mockupMode &&
+        {!asterNavigationOnly &&
           messages.length === 0 &&
           t.quick.map((q) => (
             <button
@@ -378,7 +378,7 @@ function AssistantConversation() {
           className="input assistant-input"
           rows={2}
           maxLength={2000}
-          placeholder={mockupMode ? 'Try "Open research"' : t.placeholder}
+          placeholder={asterNavigationOnly ? 'Try "Open research"' : t.placeholder}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
