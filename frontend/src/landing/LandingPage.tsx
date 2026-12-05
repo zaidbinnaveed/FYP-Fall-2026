@@ -1,3 +1,4 @@
+import { mockupMode } from '../mockupMode';
 import { useQuery } from '@tanstack/react-query';
 import {
   BadgeCheck,
@@ -51,9 +52,18 @@ function Hero({ reduced }: { reduced: boolean }) {
             </span>
           ))}
         </h1>
-        <p className="cnl-sub">{h.subtitle}</p>
+        <p className="cnl-sub">
+          {mockupMode
+            ? 'Explore oral cancer screening research, see sample results, and find healthcare facilities.'
+            : h.subtitle}
+        </p>
         <div className="cnl-hero-cta">
-          <Pill label={h.primary.label} to={h.primary.href} size="lg" reduced={reduced} />
+          <Pill
+            label={mockupMode ? 'Explore Sample Screening' : h.primary.label}
+            to={h.primary.href}
+            size="lg"
+            reduced={reduced}
+          />
           <Pill
             label={h.secondary.label}
             to={h.secondary.href}
@@ -115,6 +125,7 @@ function Features() {
   const { setOpen } = useAssistant();
   const services = useQuery({
     queryKey: ['services'],
+    enabled: !mockupMode,
     queryFn: () => request<LiveServices>('/services'),
     retry: false,
   });
@@ -139,28 +150,38 @@ function Features() {
             {f.nowHeading}
           </h3>
           <ul>
-            {platformServices.map((item, index) => (
-              <li key={item.id} className="ln-feature">
-                {index < 3 && <div className="editorial-feature-art" aria-hidden="true" />}
-                <h4>
-                  {item.path ? (
-                    <Link to={item.path}>{item.label}</Link>
-                  ) : (
-                    <button
-                      className="btn btn--secondary btn--sm"
-                      type="button"
-                      onClick={() => setOpen(true)}
-                    >
-                      {item.label}
-                    </button>
+            {platformServices
+              .filter((item) => !mockupMode || item.id !== 'aster')
+              .map((item, index) => (
+                <li key={item.id} className="ln-feature">
+                  {index < 3 && <div className="editorial-feature-art" aria-hidden="true" />}
+                  <h4>
+                    {item.path ? (
+                      <Link to={item.path}>
+                        {mockupMode && item.path === paths.screening
+                          ? 'Sample Screening'
+                          : item.label}
+                      </Link>
+                    ) : (
+                      <button
+                        className="btn btn--secondary btn--sm"
+                        type="button"
+                        onClick={() => setOpen(true)}
+                      >
+                        {item.label}
+                      </button>
+                    )}
+                  </h4>
+                  <p>
+                    {mockupMode && item.path === paths.screening
+                      ? 'Explore example results without uploading an image.'
+                      : item.description}
+                  </p>
+                  {item.dependency && !mockupMode && (
+                    <p className="small muted">{availabilityMessage(item, services.data)}</p>
                   )}
-                </h4>
-                <p>{item.description}</p>
-                {item.dependency && (
-                  <p className="small muted">{availabilityMessage(item, services.data)}</p>
-                )}
-              </li>
-            ))}
+                </li>
+              ))}
           </ul>
         </div>
         <div className="ln-feature-col ln-feature-col--next">
@@ -243,18 +264,22 @@ function CallToAction({ reduced }: { reduced: boolean }) {
               </span>
             ))}
           </h2>
-          <p className="cnl-sec-text">{c.text}</p>
+          <p className="cnl-sec-text">
+            {mockupMode
+              ? 'Select an example to see how the screening workflow explains a result.'
+              : c.text}
+          </p>
           <div className="cnl-hero-cta">
             <Pill
-              label={c.primary.label}
+              label={mockupMode ? 'Explore Sample Screening' : c.primary.label}
               to={c.primary.href}
               size="lg"
               tone="light"
               reduced={reduced}
             />
             <Pill
-              label={c.secondary.label}
-              to={c.secondary.href}
+              label={mockupMode ? 'Contact Us' : c.secondary.label}
+              to={mockupMode ? paths.contact : c.secondary.href}
               size="lg"
               tone="glass"
               reduced={reduced}
@@ -293,8 +318,12 @@ export function LandingPage() {
         links={navItems
           .filter((item) => item.path !== paths.home)
           .map((item) => ({ label: item.label, href: item.path }))}
-        login={copy.nav.login}
-        action={{ label: 'Sign up', href: paths.register }}
+        login={mockupMode ? { label: 'Find Care', href: paths.hospitals } : copy.nav.login}
+        action={
+          mockupMode
+            ? { label: 'Explore Samples', href: paths.screening }
+            : { label: 'Sign up', href: paths.register }
+        }
         menuLabels={{
           open: copy.nav.open,
           close: copy.nav.close,
@@ -307,7 +336,7 @@ export function LandingPage() {
         <Hero reduced={reduced} />
         <Features />
         <ResultsSection benchmark={benchmark.data} context={context.data} />
-        <HowItWorks />
+        {!mockupMode && <HowItWorks />}
         <Safety />
         <CallToAction reduced={reduced} />
       </main>

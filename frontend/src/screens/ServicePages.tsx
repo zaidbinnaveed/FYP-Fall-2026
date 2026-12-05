@@ -1,3 +1,4 @@
+import { mockupMode } from '../mockupMode';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarClock } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
@@ -99,6 +100,7 @@ export function PolicyPage({ privacy = false }: { privacy?: boolean }) {
 export function ContactPage() {
   const config = useQuery({
     queryKey: ['contact-config'],
+    enabled: !mockupMode,
     queryFn: () => request<{ enabled: boolean }>('/contact/config'),
     retry: false,
   });
@@ -199,7 +201,7 @@ export function ContactPage() {
         </form>
       ) : (
         <p role="status">
-          {config.isPending
+          {config.isPending && !mockupMode
             ? 'Checking contact form availability...'
             : 'The contact form is currently unavailable. Please use the email link above.'}
         </p>

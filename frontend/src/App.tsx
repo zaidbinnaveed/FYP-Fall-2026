@@ -29,7 +29,7 @@ const LandingPage = lazy(() =>
   import('./landing/LandingPage').then((m) => ({ default: m.LandingPage })),
 );
 
-const mockupAccountNotice = <p>Accounts are only available in the local research app.</p>;
+const mockupAccountNotice = <p>Accounts are planned for a future release.</p>;
 
 function ProtectedAdmin() {
   const { ready, user } = useAuth();
@@ -53,7 +53,7 @@ export function App() {
         <AssistantProvider>
           {mockupMode && (
             <p className="preview-mode" role="note">
-              Development preview. Screening results are examples.
+              Public preview. Explore research, find care, and try sample screening results.
             </p>
           )}
           <Routes>
@@ -108,7 +108,7 @@ export function App() {
               <Route path="*" element={<NotFoundScreen />} />
             </Route>
           </Routes>
-          <AssistantWidget />
+          {!mockupMode && <AssistantWidget />}
         </AssistantProvider>
       </ToastProvider>
     </AuthProvider>

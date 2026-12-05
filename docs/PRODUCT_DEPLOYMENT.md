@@ -4,7 +4,7 @@
 
 Run `powershell -ExecutionPolicy Bypass -File infrastructure/scripts/demo.ps1` and open `http://127.0.0.1:5173`. The launcher runs the existing trained ViT checkpoint, the FastAPI backend with a local SQLite database, and the Vite production build. It uses industry-standard authentication, real inference and the configured Groq service. The local profile can place verification and reset links in a private developer outbox. A screen score and map are research outputs.
 
-The prior public Vercel build selected `build:mockup` explicitly. The normal build now runs `npm run build`. The optional mock build is for isolated UI development. The public host needs a deployed backend and same-origin routing before release.
+The prior public Vercel build selected `build:mockup` explicitly. The public Vercel preview builds with `npm run build:mockup` while backend deployment is deferred. The live build runs `npm run build` and uses the backend on the same origin.
 
 ## Production routing
 

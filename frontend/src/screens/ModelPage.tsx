@@ -74,9 +74,15 @@ export function ModelPage() {
                     <Moon size={16} aria-hidden="true" />
                   )}
                 </button>
-                <button type="button" className="nf-btn nf-btn-ghost" onClick={() => setOpen(true)}>
-                  Aster
-                </button>
+                {!mockupMode && (
+                  <button
+                    type="button"
+                    className="nf-btn nf-btn-ghost"
+                    onClick={() => setOpen(true)}
+                  >
+                    Aster
+                  </button>
+                )}
               </div>
             </nav>
           </div>
