@@ -6,6 +6,12 @@ Run `powershell -ExecutionPolicy Bypass -File infrastructure/scripts/demo.ps1` a
 
 The prior public Vercel build selected `build:mockup` explicitly. The public Vercel preview builds with `npm run build:mockup` while backend deployment is deferred. The live build runs `npm run build` and uses the backend on the same origin.
 
+## Public preview with live Aster
+
+The public site runs an Aster-only Vercel function. It reuses the existing Groq adapter, research excerpts, safety checks and conversation history. Accounts, screening uploads, and SMTP remain deferred. The Groq key is stored as a sensitive Production variable in Vercel.
+
+To build a replacement candidate from an authenticated linked checkout, set `VITE_LIVE_ASTER=true` for `npm run build:mockup` in `frontend`. From the repository root, run `python infrastructure/vercel-aster/stage.py <new-staging-directory> <linked-project.json>`. Deploy the staged directory with `vercel deploy --prod --skip-domain --yes` and verify the assistant endpoint before promotion. A direct build with the frontend-only Vercel config omits the isolated Aster service.
+
 ## Production routing
 
 1. Run the standard API profile with PostgreSQL, object storage, migrated schema, a stable `JWT_SECRET`, `APP_ENV=production`, and `COOKIE_SECURE=true`. Keep the API, database, inference service, and model directories private. Give API and inference the shared upload and explanation paths already supported by the repository. Mount README and the research docs read-only and point `ASSISTANT_DOCS_ROOT` at their parent.

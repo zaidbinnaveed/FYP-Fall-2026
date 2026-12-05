@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "api/aster.py", "use": "@vercel/python" },
+    { "src": "public/**", "use": "@vercel/static" }
+  ],
+  "routes": [
+    { "src": "/api/v1/assistant/messages", "dest": "/api/aster.py" },
+    { "src": "/assets/(.*)", "dest": "/public/assets/$1" },
+    { "src": "/report/(.*)", "dest": "/public/report/$1" },
+    { "src": "/(favicon.svg|oscc-editorial.webp)", "dest": "/public/$1" },
+    { "src": "/(.*)", "dest": "/public/index.html" }
+  ]
+}

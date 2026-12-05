@@ -1,5 +1,6 @@
 """Standalone Aster API for the public preview. It starts no account or inference service."""
 
+from dataclasses import replace
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -23,6 +24,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         Path(settings.assistant_docs_root) if settings.assistant_docs_root else default_docs_root()
     )
     knowledge = build_knowledge(docs, settings.assistant_prompt_token_budget)
+    availability = (
+        "Public release availability: Aster and research information are live. "
+        "Image Screening (/screening) only displays sample results. Users cannot upload images "
+        "or create accounts in this release. Google sign-in is deferred. Find Care opens Google "
+        "Maps. Contact Us links to the support mailbox. Never offer an upload or live result."
+    )
+    knowledge = replace(knowledge, instructions=f"{knowledge.instructions}\n{availability}")
     app = FastAPI(title="Aster", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.assistant = AssistantService(
         llm=GroqLlmAdapter(settings),
