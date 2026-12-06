@@ -9,7 +9,7 @@ Third-party design code and libraries used by the web app (`frontend/`).
 | What | Landing-page component: the "window" hero that opens on scroll, masked headline rise, drawn ridgeline art, count-up statistics, call-to-action window, nav that folds into a sheet under 860 px, reduced-motion handling |
 | Author | Kedhareswer Naidu (https://kedhar.pages.dev) |
 | Source | https://kedhar-components.pages.dev/#cairn-agents-landing |
-| Licence | MIT. Full text in `frontend/src/vendor/cairn/LICENSE`; the notice and author credit are at the top of every vendored file |
+| Licence | MIT. Full license and copyright notice in `frontend/src/vendor/cairn/LICENSE` |
 | Where | `frontend/src/vendor/cairn/Cairn.tsx`, `motion.ts`, `cairn.css` |
 | Changes | Trimmed to the ember palette and light scheme. Colours, type, spacing and radii are mapped onto `src/theme.ts` tokens. Removed: Unsplash photos (only the drawn ridgelines are used, so the page works offline), voice-agent canvas, call transcript, speech synthesis, logo marquee, testimonials, contact dialog. The pill button is now a React Router link, and its rolling duplicate label is `aria-hidden` so the accessible name is not read twice. The menu sheet closes on Esc and gives focus back to the menu button. Text contrast was raised to WCAG 2.1 AA |
 

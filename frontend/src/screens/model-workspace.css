@@ -32,7 +32,6 @@
 a.btn--primary:active {
   box-shadow: inset 0 1px 3px #17352b60;
 }
-/* Icon hover treatment adapted from adamgiebl's Smart Moth button on Uiverse (MIT). */
 .btn--primary > svg:not(.spin) {
   transition: transform 0.22s ease-in-out;
 }
@@ -51,7 +50,6 @@ a.btn--primary:is(:hover, :focus-visible) > svg {
   }
 }
 
-/* Compact adaptation of Uiverse's Bloom equalizer. */
 .screening-loader {
   display: inline-flex;
   align-items: center;

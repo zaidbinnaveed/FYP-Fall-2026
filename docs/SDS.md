@@ -1,3 +1,11 @@
+## FYP-I deployment architecture
+
+The public Vercel deployment serves the static React/Vite build and bundled benchmark JSON. An isolated FastAPI function handles `POST /api/v1/assistant/messages` over SSE using a server-side Groq credential and staged reference documents. The private evaluator runs the public API, account persistence and file storage, and trained CPU inference as separate components. The target architecture and data dictionary below describe the broader product scope.
+
+See the [deployment guide](PRODUCT_DEPLOYMENT.md) and the [verification record](verification/PRODUCT_VERIFICATION.md).
+
+---
+
 <table>
 <colgroup>
 <col style="width: 100%" />

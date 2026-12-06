@@ -1,3 +1,11 @@
+## FYP-I delivery and acceptance
+
+The public Vercel preview provides navigation, aggregate research results, a Maps handoff and live Aster. Account entry screens explain the preview limits. Real accounts, screening uploads and contact email delivery require the corresponding private services. FYP-I evaluator acceptance covers authenticated H&E upload, signed attribution maps, the inconclusive band, city-based Maps fallback and guarded assistant replies. The target requirements below cover the broader product scope.
+
+See the [deployment guide](PRODUCT_DEPLOYMENT.md) and the [verification record](verification/PRODUCT_VERIFICATION.md).
+
+---
+
 <table>
 <colgroup>
 <col style="width: 100%" />

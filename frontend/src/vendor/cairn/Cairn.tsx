@@ -1,11 +1,3 @@
-/*
- * Adapted from "Cairn Agents Landing" by Kedhareswer Naidu (https://kedhar.pages.dev),
- * https://kedhar-components.pages.dev/#cairn-agents-landing. MIT License, see ./LICENSE.
- * Kept and modified: the cairn mark, the drawn ridgeline fallback art, the "window" (Vista), the
- * rolling magnetic pill button (now a router link with an aria-hidden duplicate label), the nav
- * that folds into a full-screen sheet under 860 px, and the count-up statistic. Removed: photos,
- * voice-agent canvas, call transcript, speech synthesis, logo marquee, testimonials, dialog.
- */
 import { gsap } from 'gsap';
 import { Menu, X } from 'lucide-react';
 import {

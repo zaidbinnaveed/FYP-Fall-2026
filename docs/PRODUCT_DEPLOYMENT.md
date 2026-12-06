@@ -4,11 +4,11 @@
 
 Run `powershell -ExecutionPolicy Bypass -File infrastructure/scripts/demo.ps1` and open `http://127.0.0.1:5173`. The launcher runs the existing trained ViT checkpoint, the FastAPI backend with a local SQLite database, and the Vite production build. It uses industry-standard authentication, real inference and the configured Groq service. The local profile can place verification and reset links in a private developer outbox. A screen score and map are research outputs.
 
-The prior public Vercel build selected `build:mockup` explicitly. The public Vercel preview builds with `npm run build:mockup` while backend deployment is deferred. The live build runs `npm run build` and uses the backend on the same origin.
+The public preview builds with `npm run build:mockup` and enables live Aster through the isolated function described below. The full-stack build runs `npm run build` and uses the API on the same origin.
 
 ## Public preview with live Aster
 
-The public site runs an Aster-only Vercel function. It reuses the existing Groq adapter, research excerpts, safety checks and conversation history. Accounts, screening uploads, and SMTP remain deferred. The Groq key is stored as a sensitive Production variable in Vercel.
+The [public preview](https://oscc-health-intelligence.vercel.app) runs an Aster-only Vercel function. It reuses the existing Groq adapter, research excerpts, safety checks and conversation history. Accounts, screening uploads, and SMTP remain deferred. The Groq key is stored as a sensitive Production variable in Vercel.
 
 To build a replacement candidate from an authenticated linked checkout, set `VITE_LIVE_ASTER=true` for `npm run build:mockup` in `frontend`. From the repository root, run `python infrastructure/vercel-aster/stage.py <new-staging-directory> <linked-project.json>`. Deploy the staged directory with `vercel deploy --prod --skip-domain --yes` and verify the assistant endpoint before promotion. A direct build with the frontend-only Vercel config omits the isolated Aster service.
 

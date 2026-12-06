@@ -1,6 +1,12 @@
 # OSCC Health Intelligence verification
 
-## Running product
+## Public Vercel preview, 6 December 2026
+
+Chromium verified desktop (1280 ? 800), laptop (1024 ? 768), tablet (768 ? 1024) and mobile (390 ? 844) views. Browser journeys covered research and the benchmark JSON, public navigation, My Care destinations, the contact email link, the guest admin gate, sample screening, the account availability notice and the Karachi Maps URL. Aster answered a benchmark question with the correct 1,179 retained images and split counts. The SSE endpoint returned HTTP 200 and a completed answer, which rendered in the mobile chat.
+
+Account creation, real image upload and SMTP are outside the public deployment. Interactive Google authorization and external email delivery remain pending service configuration.
+
+## Local evaluator verification
 
 The previous Vercel deployment built the standalone mock. The verification build used the Vite production bundle at `http://127.0.0.1:4173`, the live FastAPI service, and the original CPU inference service with the archived ViT-B/16 checkpoint. The checkout now defaults to the live build. Public deployment requires the backend and same-origin routing documented in the [deployment guide](../PRODUCT_DEPLOYMENT.md).
 

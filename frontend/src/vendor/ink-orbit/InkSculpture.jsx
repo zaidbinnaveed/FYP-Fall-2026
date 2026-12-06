@@ -1,4 +1,3 @@
-// Adapted from Ink Orbit SaaS Template by Kedhareswer Naidu (MIT).
 import * as React from 'react';
 function clamp(v, a, b) {
   return Math.min(b, Math.max(a, v));
@@ -55,7 +54,6 @@ function buildCloud(seed, coreN = CORE_N, grainN = GRAIN_N, spikeN = SPIKE_N) {
     const l = Math.hypot(v[0], v[1], v[2]) || 1;
     return [v[0] / l, v[1] / l, v[2] / l];
   };
-  // polylines: x,y,z,width per vertex
   const curves = [];
   const loops = 3 + Math.floor(rand() * 2);
   const W = 0.092;
@@ -91,7 +89,6 @@ function buildCloud(seed, coreN = CORE_N, grainN = GRAIN_N, spikeN = SPIKE_N) {
     }
     curves.push(pts);
   }
-  // bridges: bowed tubes between two loops, thick in the middle
   for (let b = 0; b < 3; b++) {
     const A = curves[Math.floor(rand() * loops)];
     const B = curves[Math.floor(rand() * loops)];
@@ -115,7 +112,6 @@ function buildCloud(seed, coreN = CORE_N, grainN = GRAIN_N, spikeN = SPIKE_N) {
     }
     curves.push(pts);
   }
-  // resample everything by arc length into exactly coreN cores
   const segs = [];
   let total = 0;
   for (const c of curves) {
@@ -138,7 +134,6 @@ function buildCloud(seed, coreN = CORE_N, grainN = GRAIN_N, spikeN = SPIKE_N) {
     const t = norm([c[i + 4] - c[i], c[i + 5] - c[i + 1], c[i + 6] - c[i + 2]]);
     tan.set(t, k * 3);
   }
-  // grain: inside and just past each tube's skin, plus a little loose dust
   const grain = new Float32Array(grainN * 3);
   for (let g = 0; g < grainN; g++) {
     const k = Math.floor(rand() * coreN);
@@ -151,7 +146,6 @@ function buildCloud(seed, coreN = CORE_N, grainN = GRAIN_N, spikeN = SPIKE_N) {
     const r = dust ? w * (1.3 + rand() * 1.6) : w * (0.35 + 0.82 * Math.sqrt(rand()));
     for (let a = 0; a < 3; a++) grain[g * 3 + a] = core[k * 4 + a] + o[a] * r;
   }
-  // spikes: thin needles bristling outward
   const spikes = new Float32Array(spikeN * 6);
   for (let s = 0; s < spikeN; s++) {
     const k = Math.floor(rand() * coreN);
@@ -166,7 +160,6 @@ function buildCloud(seed, coreN = CORE_N, grainN = GRAIN_N, spikeN = SPIKE_N) {
   }
   return { core, grain, spikes };
 }
-// yaw about Y, then pitch about X; returns screen x, y, depth and scale
 function project(x, y, z, yaw, pitch, f) {
   const cy = Math.cos(yaw);
   const sy = Math.sin(yaw);
@@ -204,7 +197,6 @@ export function InkSculpture({ seed, colors, reduced, onReforge }) {
   st.current.colors = colors;
   st.current.reduced = reduced;
   st.current.dirty = true;
-  // a new seed morphs every grain from where it is now to where it's going
   const first = React.useRef(true);
   React.useEffect(() => {
     if (first.current) {
@@ -258,7 +250,6 @@ export function InkSculpture({ seed, colors, reduced, onReforge }) {
       const dt = s.lastT ? Math.min(0.05, (now - s.lastT) / 1000) : 0.016;
       s.lastT = now;
       if (!s.visible) return;
-      // motion
       if (!s.drag) {
         const base = s.reduced ? 0 : 0.16;
         s.vyaw += (base - s.vyaw) * Math.min(1, dt * 1.6);
@@ -288,7 +279,6 @@ export function InkSculpture({ seed, colors, reduced, onReforge }) {
       const A = s.from;
       const B = s.to;
       const mixP = (arrB, arrA, i) => (arrA && m < 1 ? arrA[i] + (arrB[i] - arrA[i]) * m : arrB[i]);
-      // crosshair behind everything
       const reach = scale * 1.38;
       const grad = (x1, y1, x2, y2) => {
         const g = ctx.createLinearGradient(x1, y1, x2, y2);
@@ -308,7 +298,6 @@ export function InkSculpture({ seed, colors, reduced, onReforge }) {
       ctx.moveTo(cx - reach, cy);
       ctx.lineTo(cx + reach, cy);
       ctx.stroke();
-      // project
       for (let i = 0; i < CORE_N; i++) {
         const [x, y, z, sc] = project(
           mixP(B.core, A?.core, i * 4),
@@ -390,7 +379,6 @@ export function InkSculpture({ seed, colors, reduced, onReforge }) {
       };
       spikes(false);
       for (let b = 0; b < Math.floor(NB / 2) + 1; b++) pass(b);
-      // the glass sphere: an inverted, shrunken copy of what's behind it
       const rs = SPHERE_R * scale * (f / (f - 0));
       const span = rs * 3.1;
       if (lctx) {
@@ -418,7 +406,6 @@ export function InkSculpture({ seed, colors, reduced, onReforge }) {
         ctx.globalAlpha = 1;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
       }
-      // rim darkening + soft fill
       const rim = ctx.createRadialGradient(cx - rs * 0.25, cy - rs * 0.3, rs * 0.1, cx, cy, rs);
       rim.addColorStop(0, 'rgba(255,255,255,.55)');
       rim.addColorStop(0.55, 'rgba(255,255,255,.12)');
@@ -426,7 +413,6 @@ export function InkSculpture({ seed, colors, reduced, onReforge }) {
       rim.addColorStop(1, mixHex(ink, bg, 0.3).replace('rgb', 'rgba').replace(')', ',.7)'));
       ctx.fillStyle = rim;
       ctx.fillRect(cx - rs, cy - rs, rs * 2, rs * 2);
-      // inner rings + the seed-flower at the core
       ctx.strokeStyle = mixHex(ink, bg, 0.6);
       ctx.lineWidth = Math.max(0.6, 0.7 * dpr);
       for (let r = 1; r <= 3; r++) {
@@ -456,14 +442,12 @@ export function InkSculpture({ seed, colors, reduced, onReforge }) {
         );
         ctx.stroke();
       }
-      // a tiny figure for scale
       ctx.fillStyle = mixHex(ink, bg, 0.05);
       const fh = rs * 0.2;
       ctx.beginPath();
       ctx.arc(cx, cy + rs * 0.36, fh * 0.16, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillRect(cx - fh * 0.12, cy + rs * 0.36 + fh * 0.18, fh * 0.24, fh * 0.55);
-      // highlight
       const hl = ctx.createRadialGradient(
         cx - rs * 0.38,
         cy - rs * 0.42,

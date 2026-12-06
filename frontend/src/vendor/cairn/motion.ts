@@ -1,11 +1,3 @@
-/*
- * Adapted from "Cairn Agents Landing" by Kedhareswer Naidu (https://kedhar.pages.dev),
- * https://kedhar-components.pages.dev/#cairn-agents-landing. MIT License, see ./LICENSE.
- * Kept: the ember palette, the seeded ridgeline art, the reduced-motion hook and the scroll
- * choreography (masked headline rise, hero window opening to full bleed, windows opening out of a
- * smaller frame, reveal on scroll). Every effect is skipped under prefers-reduced-motion and in
- * environments without matchMedia (tests).
- */
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLayoutEffect, type RefObject } from 'react';
