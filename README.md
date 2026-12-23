@@ -1,6 +1,6 @@
 # OSCC Health Intelligence
 
-**Final Year Project I · FAST-NUCES Karachi · AI FYP 1015**
+[Research findings](#research-findings) · [Local evaluation](#run-locally) · [Dataset dossier](docs/DATA_DOSSIER.md)
 
 OSCC Health Intelligence compares seven machine learning baselines for detecting oral squamous cell carcinoma (OSCC) in digitized hematoxylin and eosin (H&E) tissue images. The project includes a reproducible research pipeline, a local CPU screening evaluator, and a public web preview.
 
@@ -9,6 +9,10 @@ OSCC Health Intelligence compares seven machine learning baselines for detecting
 ![OSCC Health Intelligence home page](docs/submission/current_demo/home.jpg)
 
 ## For evaluators
+
+Use the public preview to explore aggregate results. To inspect an individual prediction and its attribution map, run the local CPU evaluator. External patient-grouped validation remains future work.
+
+*Final Year Project I · FAST-NUCES Karachi · AI FYP 1015*
 
 | Environment | Available features |
 | --- | --- |
